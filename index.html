@@ -9118,6 +9118,58 @@
         font-size: 15.5px;
         margin-top: 6px;
       }
+      /* Mobile-only Settings layout: prevent horizontal cut-off & show only mobile-relevant cards */
+      .settings-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px;
+        width: 100%;
+        padding-bottom: 36px;
+      }
+      .settings-grid > .card {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        padding: 15px 14px;
+        overflow-x: hidden;
+      }
+      .settings-grid .card-header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .settings-grid .form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .settings-grid .field-group {
+        min-width: 0;
+        width: 100%;
+        flex: none !important;
+      }
+      .settings-grid .input,
+      .settings-grid .select {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        font-size: 16px;
+      }
+      .settings-grid .page-toggles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .settings-grid .check-chip {
+        min-width: 0;
+        padding: 8px 9px;
+        font-size: 12.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .settings-desktop-only,
+      .voice-desktop-only {
+        display: none !important;
+      }
       .mobile-pts-pill {
         margin-left: auto;
         display: inline-flex;
@@ -13641,7 +13693,7 @@
         edgeAuthToken: '',
         useSupabaseAnonForEdge: true,
         useBrowserSpeechFallback: true,  // Auto-fallback to SpeechRecognition if MediaRecorder unavailable
-        preferBrowserSpeech: false,      // Prefer browser SpeechRecognition even when MediaRecorder exists
+        preferBrowserSpeech: true,       // Default to standard built-in browser SpeechRecognition (Whisper stays optional)
         useLocalParserFallback: true,    // Fall back to built-in offline multi-page parser if no LLM key
         language: 'en-GB'
       };
@@ -13807,6 +13859,10 @@
           State.settings.solarConfig.storageBaseUrl = State.supabase.url || DEFAULT_SUPABASE_PROJECT_URL;
         }
         State.voiceCfg = Object.assign(defaultVoiceCfg(), savedVoiceCfg || {});
+        if (!State.voiceCfg._v2StandardSpeechDefault && !State.voiceCfg.transcribeApiKey && !State.voiceCfg.edgeFunctionUrl) {
+          State.voiceCfg.preferBrowserSpeech = true;
+          State.voiceCfg._v2StandardSpeechDefault = true;
+        }
         State.meta = Object.assign({ lastSavedAt: nowIso() }, savedMeta || {});
 
         // Ensure initial state is persisted immediately so first refresh retains defaults
@@ -34332,8 +34388,8 @@
             </div>
           </section>
 
-          <!-- JSON Backup Export / Import -->
-          <section class="card reveal-card" style="--stagger:2">
+          <!-- JSON Backup Export / Import (Desktop) -->
+          <section class="card reveal-card settings-desktop-only" style="--stagger:2">
             <div class="card-header">
               <div>
                 <h2 class="card-title">JSON backup &amp; restore</h2>
@@ -34358,8 +34414,8 @@
             </div>
           </section>
 
-          <!-- Supabase Auth & Cloud Sync -->
-          <section class="card reveal-card" style="--stagger:3">
+          <!-- Supabase Auth & Cloud Sync (Desktop) -->
+          <section class="card reveal-card settings-desktop-only" style="--stagger:3">
             <div class="card-header">
               <div>
                 <h2 class="card-title">Supabase auth &amp; cloud sync</h2>
@@ -34443,8 +34499,8 @@
             </details>
           </section>
 
-          <!-- 4-Stage GMT Solar Backgrounds (Dynamic Theme · Supabase Storage) -->
-          <section class="card reveal-card" style="--stagger:4; grid-column: 1 / -1;">
+          <!-- 4-Stage GMT Solar Backgrounds (Dynamic Theme · Supabase Storage · Desktop) -->
+          <section class="card reveal-card settings-desktop-only" style="--stagger:4; grid-column: 1 / -1;">
             <div class="card-header">
               <div>
                 <h2 class="card-title">Dynamic theme solar backgrounds</h2>
@@ -34525,20 +34581,20 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Voice Assistant (Push-to-Talk)</h2>
-                <div class="card-sub">Hold the floating <strong>Speak</strong> button to log sleep, workouts, cupboard items, habits, to-dos, events, spending &amp; notes. API keys stay strictly in this device's <code>localStorage</code> and are never exported or synced.</div>
+                <div class="card-sub">Hold the floating <strong>Speak</strong> button to log sleep, workouts, cupboard items, habits, to-dos, events, spending &amp; notes. Uses standard built-in browser speech by default (no API key required).<span class="voice-desktop-only"> Optional Whisper/LLM keys stay strictly in this device's <code>localStorage</code> and are never exported or synced.</span></div>
               </div>
-              <span class="badge ${State.voiceCfg?.edgeFunctionUrl || State.voiceCfg?.transcribeApiKey || State.voiceCfg?.parserApiKey ? 'badge-pass' : 'badge-wait'}">
+              <span class="badge ${State.voiceCfg?.edgeFunctionUrl || State.voiceCfg?.transcribeApiKey || State.voiceCfg?.parserApiKey ? 'badge-pass' : 'badge-pass'}">
                 ${State.voiceCfg?.mode === 'edge' && State.voiceCfg?.edgeFunctionUrl
                   ? 'Edge Function'
-                  : (State.voiceCfg?.transcribeApiKey || State.voiceCfg?.parserApiKey ? 'API Configured' : 'Local / Browser Mode')}
+                  : (State.voiceCfg?.transcribeApiKey || State.voiceCfg?.parserApiKey ? 'API Configured' : 'Standard Speech')}
               </span>
             </div>
 
             <div class="form-row">
-              <div class="field-group">
+              <div class="field-group voice-desktop-only">
                 <label class="field-label" for="voice-mode">Provider mode</label>
                 <select class="select" id="voice-mode">
-                  <option value="direct" ${(State.voiceCfg?.mode || 'direct') === 'direct' ? 'selected' : ''}>Whisper + LLM API endpoints</option>
+                  <option value="direct" ${(State.voiceCfg?.mode || 'direct') === 'direct' ? 'selected' : ''}>Standard Speech / Optional Whisper + LLM</option>
                   <option value="edge" ${State.voiceCfg?.mode === 'edge' ? 'selected' : ''}>Supabase Edge Function (single endpoint)</option>
                 </select>
               </div>
@@ -34548,9 +34604,9 @@
               </div>
             </div>
 
-            <div class="form-row">
+            <div class="form-row voice-desktop-only">
               <div class="field-group" style="flex:1.4;">
-                <label class="field-label" for="voice-tx-url">Transcription API endpoint (Whisper-compatible)</label>
+                <label class="field-label" for="voice-tx-url">Transcription API endpoint (Optional Whisper-compatible)</label>
                 <input class="input" id="voice-tx-url" type="url" value="${esc(State.voiceCfg?.transcribeUrl || '')}" placeholder="https://api.openai.com/v1/audio/transcriptions" />
               </div>
               <div class="field-group" style="flex:0.7;">
@@ -34563,9 +34619,9 @@
               </div>
             </div>
 
-            <div class="form-row">
+            <div class="form-row voice-desktop-only">
               <div class="field-group" style="flex:1.4;">
-                <label class="field-label" for="voice-llm-url">Parser LLM endpoint (Chat Completions JSON)</label>
+                <label class="field-label" for="voice-llm-url">Parser LLM endpoint (Optional Chat Completions JSON)</label>
                 <input class="input" id="voice-llm-url" type="url" value="${esc(State.voiceCfg?.parserUrl || '')}" placeholder="https://api.openai.com/v1/chat/completions" />
               </div>
               <div class="field-group" style="flex:0.7;">
@@ -34578,7 +34634,7 @@
               </div>
             </div>
 
-            <div class="form-row">
+            <div class="form-row voice-desktop-only">
               <div class="field-group" style="flex:1.5;">
                 <label class="field-label" for="voice-edge-url">Optional Supabase Edge Function URL</label>
                 <input class="input" id="voice-edge-url" type="url" value="${esc(State.voiceCfg?.edgeFunctionUrl || '')}" placeholder="https://your-project.supabase.co/functions/v1/voice-planner" />
@@ -34589,35 +34645,35 @@
               </div>
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:7px; margin:8px 0 12px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.52); border:1px solid var(--hairline);">
-              <label style="display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; cursor:pointer;">
-                <input type="checkbox" id="voice-speech-fallback" ${State.voiceCfg?.useBrowserSpeechFallback !== false ? 'checked' : ''} />
-                <span>Fallback to browser <code>SpeechRecognition</code> automatically if <code>MediaRecorder</code> is unavailable</span>
+            <div style="display:flex; flex-direction:column; gap:8px; margin:8px 0 12px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.52); border:1px solid var(--hairline);">
+              <label style="display:inline-flex; align-items:flex-start; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="voice-prefer-speech" style="margin-top:2px;" ${State.voiceCfg?.preferBrowserSpeech !== false ? 'checked' : ''} />
+                <span>Use standard built-in browser speech (no Whisper API key needed)</span>
               </label>
-              <label style="display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); cursor:pointer;">
-                <input type="checkbox" id="voice-prefer-speech" ${State.voiceCfg?.preferBrowserSpeech ? 'checked' : ''} />
-                <span>Prefer browser <code>SpeechRecognition</code> directly (no Whisper API required)</span>
+              <label class="voice-desktop-only" style="display:inline-flex; align-items:flex-start; gap:8px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); cursor:pointer;">
+                <input type="checkbox" id="voice-speech-fallback" style="margin-top:2px;" ${State.voiceCfg?.useBrowserSpeechFallback !== false ? 'checked' : ''} />
+                <span>Fallback to browser <code>SpeechRecognition</code> automatically if Whisper/<code>MediaRecorder</code> is unavailable</span>
               </label>
-              <label style="display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); cursor:pointer;">
-                <input type="checkbox" id="voice-local-parser" ${State.voiceCfg?.useLocalParserFallback !== false ? 'checked' : ''} />
-                <span>Use built-in offline action parser if no LLM endpoint/key is set</span>
+              <label style="display:inline-flex; align-items:flex-start; gap:8px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); cursor:pointer;">
+                <input type="checkbox" id="voice-local-parser" style="margin-top:2px;" ${State.voiceCfg?.useLocalParserFallback !== false ? 'checked' : ''} />
+                <span>Use built-in offline action parser (works without an LLM key)</span>
               </label>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:8px; border-top:1px solid var(--hairline);">
-              <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1; min-width:260px;">
+              <div class="voice-desktop-only" style="display:flex; gap:8px; flex-wrap:wrap; flex:1; min-width:260px;">
                 <input class="input" id="voice-test-phrase" type="text" value="I slept 4hrs today and I did a video workout for 30mins before work. I also bought 2L of milk" style="flex:1; font-size:12.5px;" />
                 <button type="button" class="btn btn-sm" id="btn-voice-preview-phrase">Preview parse</button>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-ghost" id="btn-voice-clear-keys">Clear keys</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-voice-save">Save voice config</button>
+                <button type="button" class="btn btn-sm btn-ghost voice-desktop-only" id="btn-voice-clear-keys">Clear keys</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-voice-save">Save voice settings</button>
               </div>
             </div>
           </section>
 
-          <!-- Automated Verification Checklist -->
-          <section class="card reveal-card" style="--stagger:5; grid-column: 1 / -1;">
+          <!-- Automated Verification Checklist (Desktop) -->
+          <section class="card reveal-card settings-desktop-only" style="--stagger:5; grid-column: 1 / -1;">
             <div class="card-header">
               <div>
                 <h2 class="card-title">Verification &amp; persistence test suite</h2>
