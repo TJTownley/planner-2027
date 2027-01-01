@@ -12663,6 +12663,7 @@
     const KEY_SETTINGS = STORAGE_PREFIX + 'settings';
     const KEY_SUPABASE = STORAGE_PREFIX + 'supabase';
     const KEY_SUPA_AUTH = STORAGE_PREFIX + 'supa_auth';
+    const KEY_AUTH_PROMPTED = STORAGE_PREFIX + 'auth_prompted';
     const KEY_VOICE_CFG = STORAGE_PREFIX + 'voice_cfg';
     const KEY_META = STORAGE_PREFIX + 'meta';
 
@@ -14200,6 +14201,7 @@
             user: { id: sess.user.id, email: sess.user.email || '' }
           };
           localStorage.setItem(KEY_SUPA_AUTH, JSON.stringify(this._session));
+          localStorage.setItem(KEY_AUTH_PROMPTED, '1');
         }
         this.renderAuthGate();
       },
@@ -14334,8 +14336,9 @@
       renderAuthGate() {
         const overlay = document.getElementById('auth-gate-overlay');
         if (!overlay) return;
-        const locked = Boolean(State.supabase?.requireAuthGate) && !this.isSignedIn();
-        if (!locked) {
+        const hardLocked = Boolean(State.supabase?.requireAuthGate) && !this.isSignedIn();
+        const firstLaunchPrompt = !this.isSignedIn() && !localStorage.getItem(KEY_AUTH_PROMPTED);
+        if (!hardLocked && !firstLaunchPrompt) {
           overlay.hidden = true;
           overlay.innerHTML = '';
           return;
@@ -14344,24 +14347,29 @@
         overlay.innerHTML = `
           <div class="clash-modal" style="max-width:410px; width:92%; padding:26px 24px;">
             <div style="text-align:center; margin-bottom:16px;">
-              <div style="font-size:28px; margin-bottom:6px;">🔐</div>
-              <h2 style="font-family:var(--font-display); font-size:24px; margin:0 0 4px;">My Plan · 2027</h2>
-              <p style="font-size:13px; color:var(--ink-secondary); margin:0;">Sign in with your Supabase account to unlock your planner &amp; cloud sync.</p>
+              <div style="font-size:28px; margin-bottom:6px;">✨</div>
+              <h2 style="font-family:var(--font-display); font-size:24px; margin:0 0 4px;">Sign in to My Plan</h2>
+              <p style="font-size:13px; color:var(--ink-secondary); margin:0;">Sign in once on this device to stay remembered and sync automatically across your PC &amp; phone.</p>
             </div>
             <form id="auth-gate-form">
               <div class="field-group">
                 <label class="field-label" for="auth-gate-email">Email</label>
-                <input class="input" id="auth-gate-email" type="email" required autocomplete="email" placeholder="you@example.com" />
+                <input class="input" id="auth-gate-email" type="email" required autocomplete="email" placeholder="you@example.com" style="font-size:16px;" />
               </div>
               <div class="field-group">
                 <label class="field-label" for="auth-gate-pass">Password</label>
-                <input class="input" id="auth-gate-pass" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••" />
+                <input class="input" id="auth-gate-pass" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••" style="font-size:16px;" />
               </div>
               <div id="auth-gate-msg" style="font-size:12.5px; color:var(--danger, #c9473d); min-height:18px; margin-bottom:10px;"></div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="submit" class="btn btn-primary" id="auth-gate-signin" style="flex:1;">Sign in</button>
                 <button type="button" class="btn" id="auth-gate-signup" style="flex:1;">Create account</button>
               </div>
+              ${!hardLocked ? `
+                <div style="text-align:center; margin-top:12px;">
+                  <button type="button" class="btn btn-sm btn-ghost" id="auth-gate-skip" style="font-size:12.5px; color:var(--ink-secondary);">Continue offline for now</button>
+                </div>
+              ` : ''}
             </form>
           </div>
         `;
@@ -14370,16 +14378,22 @@
           email: document.getElementById('auth-gate-email')?.value.trim() || '',
           pass: document.getElementById('auth-gate-pass')?.value || ''
         });
+        document.getElementById('auth-gate-skip')?.addEventListener('click', () => {
+          localStorage.setItem(KEY_AUTH_PROMPTED, '1');
+          this.renderAuthGate();
+        });
         document.getElementById('auth-gate-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const { email, pass } = getCreds();
-          msgEl.textContent = 'Signing in…';
+          msgEl.style.color = 'var(--ink-secondary)';
+          msgEl.textContent = 'Signing in & syncing…';
           try {
             await this.signIn(email, pass);
-            toast('Signed in to Supabase');
-            SupabaseSync.syncNow({ silent: true });
+            toast('Signed in · Syncing your planner…');
+            await SupabaseSync.syncNow({ silent: true });
             renderPage();
           } catch (err) {
+            msgEl.style.color = 'var(--danger, #c9473d)';
             msgEl.textContent = err.message;
           }
         });
@@ -14389,6 +14403,7 @@
             msgEl.textContent = 'Enter an email and a password of at least 6 characters.';
             return;
           }
+          msgEl.style.color = 'var(--ink-secondary)';
           msgEl.textContent = 'Creating account…';
           try {
             const res = await this.signUp(email, pass);
@@ -14397,7 +14412,7 @@
               msgEl.textContent = 'Check your email to confirm your account, then click Sign in.';
             } else {
               toast('Account created & signed in');
-              SupabaseSync.syncNow({ silent: true });
+              await SupabaseSync.syncNow({ silent: true });
               renderPage();
             }
           } catch (err) {
@@ -34414,11 +34429,11 @@
             </div>
           </section>
 
-          <!-- Supabase Auth & Cloud Sync (Desktop) -->
-          <section class="card reveal-card settings-desktop-only" style="--stagger:3">
+          <!-- Account & Cloud Sync (Sign-in shown on Mobile & Desktop; backend config hidden on Mobile) -->
+          <section class="card reveal-card" style="--stagger:3">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Supabase auth &amp; cloud sync</h2>
+                <h2 class="card-title">Account &amp; cloud sync</h2>
                 <div class="card-sub tabular">
                   ${SupabaseAuth.isSignedIn()
                     ? `Signed in as <strong>${esc(SupabaseAuth.getSession().user.email)}</strong>`
@@ -34434,7 +34449,7 @@
 
             ${SupabaseAuth.isSignedIn() ? `
               <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:12px; background:var(--surface-soft, rgba(128,128,128,0.08)); margin-bottom:12px;">
-                <div style="font-size:13px;">
+                <div style="font-size:13px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
                   <span class="badge badge-pass" style="margin-right:6px;">Signed in</span>
                   <span>${esc(SupabaseAuth.getSession().user.email)}</span>
                 </div>
@@ -34443,7 +34458,7 @@
             ` : `
               <div style="padding:12px; border-radius:12px; background:var(--surface-soft, rgba(128,128,128,0.08)); margin-bottom:12px;">
                 <div style="font-size:12.5px; color:var(--ink-secondary); margin-bottom:8px;">
-                  Sign in or create your Supabase account to unlock encrypted per-user cloud sync (RLS protected) and one-click 3D asset uploads.
+                  Sign in once on each device to stay remembered and sync your planner automatically between PC and phone.
                 </div>
                 <div class="form-row">
                   <div class="field-group" style="margin-bottom:8px;">
@@ -34462,22 +34477,22 @@
               </div>
             `}
 
-            <label style="display:flex; align-items:center; gap:9px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); margin-bottom:12px; cursor:pointer;">
+            <label class="settings-desktop-only" style="display:flex; align-items:center; gap:9px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); margin-bottom:12px; cursor:pointer;">
               <input type="checkbox" id="supa-require-auth" ${supa.requireAuthGate ? 'checked' : ''} />
               <span>Require sign-in to open planner (protect all pages with login screen)</span>
             </label>
 
-            <div class="field-group">
+            <div class="field-group settings-desktop-only">
               <label class="field-label" for="supa-url">Project URL</label>
               <input class="input" id="supa-url" type="url" placeholder="https://your-project.supabase.co" value="${esc(supa.url)}" />
             </div>
 
-            <div class="field-group">
+            <div class="field-group settings-desktop-only">
               <label class="field-label" for="supa-key">Publishable / Anon key</label>
               <input class="input" id="supa-key" type="password" placeholder="sb_publishable_..." value="${esc(supa.anonKey)}" />
             </div>
 
-            <div class="form-row">
+            <div class="form-row settings-desktop-only">
               <div class="field-group">
                 <label class="field-label" for="supa-table">Table name</label>
                 <input class="input" id="supa-table" type="text" value="${esc(supa.table)}" />
@@ -34489,11 +34504,11 @@
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:9px; margin-bottom:10px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-supa-save">Save config</button>
-              <button type="button" class="btn btn-sm" id="btn-supa-sync">Sync now (conflict-safe)</button>
+              <button type="button" class="btn btn-primary btn-sm settings-desktop-only" id="btn-supa-save">Save config</button>
+              <button type="button" class="btn btn-sm" id="btn-supa-sync">Sync now</button>
             </div>
 
-            <details style="margin-top:8px;">
+            <details class="settings-desktop-only" style="margin-top:8px;">
               <summary style="font-size:12.5px; color:var(--ink-secondary); cursor:pointer; font-weight:600;">Supabase table SQL schema (already applied)</summary>
               <pre class="code-snippet">${esc(sqlSnippet)}</pre>
             </details>
@@ -36926,7 +36941,26 @@
       renderThemeSwatches();
       SupabaseAuth.loadSession();
       SupabaseAuth.renderAuthGate();
-      if (SupabaseAuth.isSignedIn()) SupabaseAuth.ensureValidSession();
+      if (SupabaseAuth.isSignedIn()) {
+        SupabaseAuth.ensureValidSession().then((sess) => {
+          if (sess && State.supabase.enabled) {
+            SupabaseSync.syncNow({ silent: true }).then((r) => {
+              if (r?.ok) renderPage();
+            });
+          }
+        });
+      }
+      let lastFocusSyncMs = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && SupabaseAuth.isSignedIn() && State.supabase.enabled) {
+          if (Date.now() - lastFocusSyncMs > 30000) {
+            lastFocusSyncMs = Date.now();
+            SupabaseSync.syncNow({ silent: true }).then((r) => {
+              if (r?.ok) renderPage();
+            });
+          }
+        }
+      });
       updateSaveStatusUI('saved');
       SolarEngine.syncBackground(new Date());
       RewardsEngine.syncPointsUI();
