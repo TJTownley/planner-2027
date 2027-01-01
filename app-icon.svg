@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Dynamic Evening Sky Gradient -->
+    <linearGradient id="eveningSky" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0%" stop-color="#2b1b38"/>
+      <stop offset="36%" stop-color="#693347"/>
+      <stop offset="72%" stop-color="#c95d44"/>
+      <stop offset="100%" stop-color="#f5aa6e"/>
+    </linearGradient>
+
+    <!-- Soft Sunset Halo Behind Planner -->
+    <radialGradient id="sunsetGlow" cx="50%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#ffd99e" stop-opacity="0.52"/>
+      <stop offset="55%" stop-color="#f58b54" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#2b1b38" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Digital Planner Page Gradient -->
+    <linearGradient id="pageGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffaf2"/>
+      <stop offset="100%" stop-color="#f6e6d3"/>
+    </linearGradient>
+
+    <!-- Planner Top Header Band -->
+    <linearGradient id="headerBand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7c3842"/>
+      <stop offset="55%" stop-color="#b84f3d"/>
+      <stop offset="100%" stop-color="#e88952"/>
+    </linearGradient>
+
+    <!-- Subtle Drop Shadow -->
+    <filter id="plannerShadow" x="-16%" y="-12%" width="132%" height="136%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#1a0d1f" flood-opacity="0.44"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed Dynamic Evening Background -->
+  <rect width="512" height="512" fill="url(#eveningSky)"/>
+  <rect width="512" height="512" fill="url(#sunsetGlow)"/>
+
+  <!-- Subtle Evening Horizon Silhouette -->
+  <path d="M0 402 Q130 374 264 398 T512 384 L512 512 L0 512 Z" fill="#3b1f33" opacity="0.28"/>
+
+  <!-- Delicate Twilight Stars -->
+  <circle cx="88" cy="76" r="3" fill="#ffe9c4" opacity="0.72"/>
+  <circle cx="426" cy="88" r="3.5" fill="#ffe9c4" opacity="0.78"/>
+  <circle cx="386" cy="54" r="2" fill="#ffe9c4" opacity="0.55"/>
+  <circle cx="136" cy="54" r="2" fill="#ffe9c4" opacity="0.50"/>
+
+  <!-- Vector Digital Planner Group -->
+  <g filter="url(#plannerShadow)">
+    <!-- Digital Planner Side Index Tabs (Right Edge) -->
+    <rect x="382" y="138" width="28" height="46" rx="9" fill="#f5aa6e"/>
+    <rect x="382" y="196" width="28" height="46" rx="9" fill="#e06f4e"/>
+    <rect x="382" y="254" width="28" height="46" rx="9" fill="#9c4248"/>
+
+    <!-- Sleek Digital Tablet / Planner Frame -->
+    <rect x="108" y="88" width="284" height="338" rx="34" fill="#241727" stroke="#f7cfa0" stroke-opacity="0.34" stroke-width="3"/>
+
+    <!-- Inner Planner Screen / Page -->
+    <rect x="124" y="106" width="252" height="302" rx="22" fill="url(#pageGrad)"/>
+
+    <!-- Planner Top Accent Header Bar -->
+    <path d="M124 128 Q124 106 146 106 L354 106 Q376 106 376 128 L376 156 L124 156 Z" fill="url(#headerBand)"/>
+
+    <!-- Subtle Digital Top Dots & Bookmark Pill -->
+    <circle cx="150" cy="131" r="5" fill="#fff4e0" opacity="0.82"/>
+    <circle cx="168" cy="131" r="5" fill="#ffd199" opacity="0.65"/>
+    <circle cx="186" cy="131" r="5" fill="#f5aa6e" opacity="0.55"/>
+    <rect x="322" y="121" width="32" height="20" rx="10" fill="#fff8ee" opacity="0.24"/>
+
+    <!-- Minimalist Spiral / Spine Notch Accent on Left of Screen -->
+    <rect x="136" y="176" width="6" height="212" rx="3" fill="#8c4538" opacity="0.14"/>
+
+    <!-- 2027 Typography Centered on Planner -->
+    <text x="250" y="252" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="78" letter-spacing="2" fill="#321e2f">2027</text>
+
+    <!-- Signature Brush Underline -->
+    <path d="M172 276 Q250 264 328 276" fill="none" stroke="#d46342" stroke-width="7" stroke-linecap="round"/>
+
+    <!-- Minimalist Vector Planner Checklist Lines Below 2027 -->
+    <rect x="164" y="308" width="22" height="22" rx="6" fill="#d46342"/>
+    <path d="M169.5 319 L173.5 323.5 L181 314.5" fill="none" stroke="#fffaf2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="198" y="314" width="136" height="10" rx="5" fill="#593647" opacity="0.28"/>
+
+    <rect x="164" y="348" width="22" height="22" rx="6" fill="none" stroke="#b84f3d" stroke-width="3.2" opacity="0.65"/>
+    <rect x="198" y="354" width="104" height="10" rx="5" fill="#593647" opacity="0.18"/>
+  </g>
+</svg>
