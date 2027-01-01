@@ -13686,8 +13686,8 @@
         transcribeUrl: 'https://api.openai.com/v1/audio/transcriptions',
         transcribeModel: 'whisper-1',
         transcribeApiKey: '',
-        parserUrl: 'https://api.openai.com/v1/chat/completions',
-        parserModel: 'gpt-4o-mini',
+        parserUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+        parserModel: 'gemini-2.5-flash',
         parserApiKey: '',
         edgeFunctionUrl: '',
         edgeAuthToken: '',
@@ -34581,12 +34581,16 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Voice Assistant (Push-to-Talk)</h2>
-                <div class="card-sub">Hold the floating <strong>Speak</strong> button to log sleep, workouts, cupboard items, habits, to-dos, events, spending &amp; notes. Uses standard built-in browser speech by default (no API key required).<span class="voice-desktop-only"> Optional Whisper/LLM keys stay strictly in this device's <code>localStorage</code> and are never exported or synced.</span></div>
+                <div class="card-sub">Hold <strong>Speak</strong> to log tasks, sleep, workouts, cupboard items, habits, events &amp; more. Uses your device's built-in speech, plus an optional AI parser below for smarter understanding.<span class="voice-desktop-only"> API keys stay strictly in this device's <code>localStorage</code> and are never exported or synced.</span></div>
               </div>
-              <span class="badge ${State.voiceCfg?.edgeFunctionUrl || State.voiceCfg?.transcribeApiKey || State.voiceCfg?.parserApiKey ? 'badge-pass' : 'badge-pass'}">
+              <span class="badge badge-pass">
                 ${State.voiceCfg?.mode === 'edge' && State.voiceCfg?.edgeFunctionUrl
                   ? 'Edge Function'
-                  : (State.voiceCfg?.transcribeApiKey || State.voiceCfg?.parserApiKey ? 'API Configured' : 'Standard Speech')}
+                  : (State.voiceCfg?.parserApiKey || State.voiceCfg?.transcribeApiKey
+                    ? ((State.voiceCfg?.parserUrl || '').includes('generativelanguage.googleapis.com') ? 'AI Linked · Gemini'
+                      : ((State.voiceCfg?.parserUrl || '').includes('api.groq.com') ? 'AI Linked · Groq'
+                        : ((State.voiceCfg?.parserUrl || '').includes('api.openai.com') ? 'AI Linked · OpenAI' : 'AI Linked')))
+                    : 'Standard Speech')}
               </span>
             </div>
 
@@ -34594,13 +34598,44 @@
               <div class="field-group voice-desktop-only">
                 <label class="field-label" for="voice-mode">Provider mode</label>
                 <select class="select" id="voice-mode">
-                  <option value="direct" ${(State.voiceCfg?.mode || 'direct') === 'direct' ? 'selected' : ''}>Standard Speech / Optional Whisper + LLM</option>
+                  <option value="direct" ${(State.voiceCfg?.mode || 'direct') === 'direct' ? 'selected' : ''}>Standard Speech / Optional AI Parser</option>
                   <option value="edge" ${State.voiceCfg?.mode === 'edge' ? 'selected' : ''}>Supabase Edge Function (single endpoint)</option>
                 </select>
               </div>
               <div class="field-group">
                 <label class="field-label" for="voice-lang">Speech language</label>
                 <input class="input" id="voice-lang" type="text" value="${esc(State.voiceCfg?.language || 'en-GB')}" placeholder="en-GB" />
+              </div>
+            </div>
+
+            <div style="padding:11px 12px; border-radius:12px; background:rgba(255,255,255,0.52); border:1px solid var(--hairline); margin-bottom:10px;">
+              <div class="field-label" style="margin-bottom:6px;">Link AI Parser (Optional — makes Speak understand natural phrasing)</div>
+              <div class="form-row">
+                <div class="field-group" style="margin-bottom:6px;">
+                  <label class="field-label" for="voice-ai-preset">AI Provider</label>
+                  <select class="select" id="voice-ai-preset">
+                    <option value="gemini" ${(State.voiceCfg?.parserUrl || '').includes('generativelanguage.googleapis.com') ? 'selected' : ''}>Google Gemini (Free tier · gemini-2.5-flash)</option>
+                    <option value="groq" ${(State.voiceCfg?.parserUrl || '').includes('api.groq.com') ? 'selected' : ''}>Groq (Free tier · llama-3.3-70b)</option>
+                    <option value="openai" ${(State.voiceCfg?.parserUrl || '').includes('api.openai.com') || !State.voiceCfg?.parserUrl ? 'selected' : ''}>OpenAI (gpt-4o-mini)</option>
+                    <option value="custom" ${State.voiceCfg?.parserUrl && !/(generativelanguage\.googleapis\.com|api\.groq\.com|api\.openai\.com)/.test(State.voiceCfg.parserUrl) ? 'selected' : ''}>Custom OpenAI-compatible</option>
+                  </select>
+                </div>
+                <div class="field-group" style="margin-bottom:6px;">
+                  <label class="field-label" for="voice-llm-key">AI API Key (saved only on this device)</label>
+                  <input class="input" id="voice-llm-key" type="password" autocomplete="off" value="${esc(State.voiceCfg?.parserApiKey || '')}" placeholder="Paste Gemini / Groq / OpenAI key…" />
+                </div>
+              </div>
+              <div class="field-hint">Leave key blank to use the free built-in offline parser. Keys stay in this device's <code>localStorage</code> and are never pushed to GitHub.</div>
+            </div>
+
+            <div class="form-row voice-desktop-only">
+              <div class="field-group" style="flex:1.4;">
+                <label class="field-label" for="voice-llm-url">Parser LLM endpoint</label>
+                <input class="input" id="voice-llm-url" type="url" value="${esc(State.voiceCfg?.parserUrl || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions')}" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" />
+              </div>
+              <div class="field-group" style="flex:0.7;">
+                <label class="field-label" for="voice-llm-model">Model</label>
+                <input class="input" id="voice-llm-model" type="text" value="${esc(State.voiceCfg?.parserModel || 'gemini-2.5-flash')}" placeholder="gemini-2.5-flash" />
               </div>
             </div>
 
@@ -34614,23 +34649,8 @@
                 <input class="input" id="voice-tx-model" type="text" value="${esc(State.voiceCfg?.transcribeModel || 'whisper-1')}" placeholder="whisper-1" />
               </div>
               <div class="field-group">
-                <label class="field-label" for="voice-tx-key">Transcription API key (local only)</label>
+                <label class="field-label" for="voice-tx-key">Whisper API key (optional, local only)</label>
                 <input class="input" id="voice-tx-key" type="password" autocomplete="off" value="${esc(State.voiceCfg?.transcribeApiKey || '')}" placeholder="sk-…" />
-              </div>
-            </div>
-
-            <div class="form-row voice-desktop-only">
-              <div class="field-group" style="flex:1.4;">
-                <label class="field-label" for="voice-llm-url">Parser LLM endpoint (Optional Chat Completions JSON)</label>
-                <input class="input" id="voice-llm-url" type="url" value="${esc(State.voiceCfg?.parserUrl || '')}" placeholder="https://api.openai.com/v1/chat/completions" />
-              </div>
-              <div class="field-group" style="flex:0.7;">
-                <label class="field-label" for="voice-llm-model">Model</label>
-                <input class="input" id="voice-llm-model" type="text" value="${esc(State.voiceCfg?.parserModel || 'gpt-4o-mini')}" placeholder="gpt-4o-mini" />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="voice-llm-key">Parser API key (blank = reuse key above)</label>
-                <input class="input" id="voice-llm-key" type="password" autocomplete="off" value="${esc(State.voiceCfg?.parserApiKey || '')}" placeholder="sk-…" />
               </div>
             </div>
 
@@ -34656,7 +34676,7 @@
               </label>
               <label style="display:inline-flex; align-items:flex-start; gap:8px; font-size:12.5px; font-weight:600; color:var(--ink-secondary); cursor:pointer;">
                 <input type="checkbox" id="voice-local-parser" style="margin-top:2px;" ${State.voiceCfg?.useLocalParserFallback !== false ? 'checked' : ''} />
-                <span>Use built-in offline action parser (works without an LLM key)</span>
+                <span>Use built-in offline action parser if no AI key is linked</span>
               </label>
             </div>
 
@@ -34666,7 +34686,7 @@
                 <button type="button" class="btn btn-sm" id="btn-voice-preview-phrase">Preview parse</button>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-ghost voice-desktop-only" id="btn-voice-clear-keys">Clear keys</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-voice-clear-keys">Clear key</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btn-voice-save">Save voice settings</button>
               </div>
             </div>
@@ -34930,23 +34950,42 @@
         toast('Reward claims cleared (dev reset)');
       });
 
-      // Voice Assistant Config save, clear keys & test phrase preview
+      // Voice Assistant AI preset wiring + config save, clear keys & test phrase preview
+      const VOICE_AI_PRESETS = {
+        gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' },
+        groq:   { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
+        openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' }
+      };
+      document.getElementById('voice-ai-preset')?.addEventListener('change', (e) => {
+        const p = VOICE_AI_PRESETS[e.target.value];
+        if (p) {
+          const urlEl = document.getElementById('voice-llm-url');
+          const modEl = document.getElementById('voice-llm-model');
+          if (urlEl) urlEl.value = p.url;
+          if (modEl) modEl.value = p.model;
+        }
+      });
+
       const captureVoiceCfg = () => {
+        const presetVal = document.getElementById('voice-ai-preset')?.value;
+        const preset = VOICE_AI_PRESETS[presetVal] || null;
+        const rawUrl = document.getElementById('voice-llm-url')?.value.trim() || '';
+        const rawModel = document.getElementById('voice-llm-model')?.value.trim() || '';
         State.voiceCfg = Object.assign(defaultVoiceCfg(), {
           mode: document.getElementById('voice-mode')?.value === 'edge' ? 'edge' : 'direct',
           language: document.getElementById('voice-lang')?.value.trim() || 'en-GB',
           transcribeUrl: document.getElementById('voice-tx-url')?.value.trim() || '',
           transcribeModel: document.getElementById('voice-tx-model')?.value.trim() || 'whisper-1',
           transcribeApiKey: document.getElementById('voice-tx-key')?.value.trim() || '',
-          parserUrl: document.getElementById('voice-llm-url')?.value.trim() || '',
-          parserModel: document.getElementById('voice-llm-model')?.value.trim() || 'gpt-4o-mini',
+          parserUrl: preset ? preset.url : (rawUrl || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
+          parserModel: preset ? preset.model : (rawModel || 'gemini-2.5-flash'),
           parserApiKey: document.getElementById('voice-llm-key')?.value.trim() || '',
           edgeFunctionUrl: document.getElementById('voice-edge-url')?.value.trim() || '',
           edgeAuthToken: document.getElementById('voice-edge-token')?.value.trim() || '',
           useSupabaseAnonForEdge: true,
-          useBrowserSpeechFallback: Boolean(document.getElementById('voice-speech-fallback')?.checked),
-          preferBrowserSpeech: Boolean(document.getElementById('voice-prefer-speech')?.checked),
-          useLocalParserFallback: Boolean(document.getElementById('voice-local-parser')?.checked)
+          useBrowserSpeechFallback: Boolean(document.getElementById('voice-speech-fallback')?.checked ?? true),
+          preferBrowserSpeech: Boolean(document.getElementById('voice-prefer-speech')?.checked ?? true),
+          useLocalParserFallback: Boolean(document.getElementById('voice-local-parser')?.checked ?? true)
         });
         Store.saveImmediate(true);
       };
@@ -35719,33 +35758,49 @@
               `- {"type":"child_nap","start":"HH:MM","end":"HH:MM","label":string,"date":"YYYY-MM-DD"}`,
               `Existing Cupboard items: ${ctx.existingCupboard.join(', ')}.`,
               `Existing Habits: ${ctx.existingHabits.join(', ')}.`,
+              `Rules:`,
+              `- Extract clean, concise titles/names, NOT the full spoken command (e.g. "add have bath to to-do list" -> {"type":"todo_add","text":"Have bath","dueDate":"${ctx.today}","list":"Personal"}).`,
+              `- Only use "note_add" or "journal_add" if the user is logging a reflection/note, NEVER as a fallback for a to-do, task, event, workout, or purchase.`,
               `Return ONLY valid JSON with key "actions". Do not include markdown fences.`
             ].join('\n');
 
-            const resp = await fetch(cfg.parserUrl, {
+            const makeBody = (withFormat) => JSON.stringify({
+              model: cfg.parserModel || 'gemini-2.5-flash',
+              temperature: 0.1,
+              ...(withFormat ? { response_format: { type: 'json_object' } } : {}),
+              messages: [
+                { role: 'system', content: sysPrompt },
+                { role: 'user', content: transcript }
+              ]
+            });
+
+            let resp = await fetch(cfg.parserUrl, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${llmKey}`
               },
-              body: JSON.stringify({
-                model: cfg.parserModel || 'gpt-4o-mini',
-                temperature: 0.1,
-                response_format: { type: 'json_object' },
-                messages: [
-                  { role: 'system', content: sysPrompt },
-                  { role: 'user', content: transcript }
-                ]
-              })
+              body: makeBody(true)
             });
+            if (resp.status === 400) {
+              resp = await fetch(cfg.parserUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${llmKey}`
+                },
+                body: makeBody(false)
+              });
+            }
             if (!resp.ok) throw new Error(`Parser LLM HTTP ${resp.status}`);
             const data = await resp.json();
             const rawContent = data?.choices?.[0]?.message?.content || '';
             const cleaned = rawContent.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-            const parsedObj = JSON.parse(cleaned);
+            const jsonMatch = cleaned.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+            const parsedObj = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
             const arr = Array.isArray(parsedObj?.actions) ? parsedObj.actions : (Array.isArray(parsedObj) ? parsedObj : []);
             const norm = arr.map(a => this.normalizeAction(a)).filter(Boolean);
-            return { actions: norm, source: `LLM (${cfg.parserModel || 'API'})` };
+            return { actions: norm, source: `AI (${cfg.parserModel || 'API'})` };
           } catch (err) {
             if (!cfg.useLocalParserFallback) throw err;
           }
@@ -35840,7 +35895,8 @@
           }
 
           // 3. Cupboard purchase/restock: "bought 2L of milk", "picked up 1 loaf of bread", "got 6 eggs", "bought 500g pasta"
-          const buyM = clause.match(/\b(?:bought|picked\s+up|restocked|purchased|got|added)\s+(?:some\s+)?(\d+(?:\.\d+)?|a|an|one|two|three|four|half)\s*(?:(l|litre|litres|liter|liters|ml|g|gram|grams|kg|loaf|loaves|pcs|pack|packs|tin|tins|jar|jars|bottle|bottles|carton|cartons|clove|cloves)\b)?\s*(?:of\s+)?([a-z][a-z\s-]{1,32}?)(?=\s+(?:for|at|from|today|yesterday|tomorrow|to\s+the\s+cupboard|in\s+the\s+cupboard)\b|$)/i);
+          const isExplicitTodoClause = /\b(?:to[\s-]?do(?:\s+list)?|task\s+list|tasks\s+list)\b/i.test(clause);
+          const buyM = isExplicitTodoClause ? null : clause.match(/\b(?:bought|picked\s+up|restocked|purchased|got|added)\s+(?:some\s+)?(\d+(?:\.\d+)?|a|an|one|two|three|four|half)\s*(?:(l|litre|litres|liter|liters|ml|g|gram|grams|kg|loaf|loaves|pcs|pack|packs|tin|tins|jar|jars|bottle|bottles|carton|cartons|clove|cloves)\b)?\s*(?:of\s+)?([a-z][a-z\s-]{1,32}?)(?=\s+(?:for|at|from|today|yesterday|tomorrow|to\s+the\s+cupboard|in\s+the\s+cupboard)\b|$)/i);
           if (buyM && !/\b(?:sleep|hours?|mins?|minutes?|steps?|cups?\s+of\s+water|glasses?\s+of\s+water|£|\$)\b/i.test(buyM[0])) {
             const wordNums = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, half: 0.5 };
             const qtyRaw = wordNums[buyM[1].toLowerCase()] ?? parseFloat(buyM[1]);
@@ -35933,16 +35989,30 @@
             matched = true;
           }
 
-          // 9. To-do: "remind me to ...", "add todo ...", "need to ..."
-          const todoM = clause.match(/\b(?:remind\s+me\s+to|add\s+(?:a\s+)?to[\s-]?do(?:\s+to)?|to[\s-]?do\s*:|need\s+to)\s+(.+)$/i);
-          if (todoM) {
-            const txt = todoM[1].trim().replace(/\s+(?:today|tomorrow)$/i, '').trim();
+          // 9. To-do: supports both prefix ("add to-do ...", "remind me to ...") AND suffix ("add have bath to my to-do list", "put X on to-do list")
+          const todoSuffixM = clause.match(/^(?:please\s+)?(?:add|put|create|make|set)\s+(.+?)\s+(?:to|on|onto|in|into)\s+(?:my\s+|the\s+)?(?:(personal|child|finance|business|family)\s+)?(?:to[\s-]?do(?:\s+list)?|tasks?(?:\s+list)?|list)(?:\s+(?:for\s+)?(?:today|tomorrow))?[.!?]*$/i);
+          const todoPrefixM = todoSuffixM ? null : clause.match(/\b(?:remind\s+me\s+to|add\s+(?:a\s+|an\s+)?(?:task|to[\s-]?do)(?:\s+to)?|to[\s-]?do\s*:|need\s+to)\s+(.+)$/i);
+          const todoRaw = todoSuffixM ? todoSuffixM[1] : (todoPrefixM ? todoPrefixM[1] : '');
+          const todoExplicitList = todoSuffixM && todoSuffixM[2] ? todoSuffixM[2] : '';
+          if (todoRaw) {
+            const txt = todoRaw
+              .trim()
+              .replace(/^(?:to\s+)?(?:a\s+|the\s+)?/i, (m) => (/^to\s+/i.test(m) ? '' : m))
+              .replace(/\s+(?:for\s+)?(?:today|tomorrow)$/i, '')
+              .replace(/[.!?]+$/, '')
+              .trim();
             if (txt) {
+              const inferredList = todoExplicitList
+                ? (todoExplicitList.charAt(0).toUpperCase() + todoExplicitList.slice(1).toLowerCase())
+                : (/child|school|nursery/i.test(txt) ? 'Child'
+                  : (/bill|bank|tax|budget|pay/i.test(txt) ? 'Finance'
+                    : (/client|invoice|meeting|business|work/i.test(txt) ? 'Business'
+                      : (/family|mum|dad|partner|kids/i.test(txt) ? 'Family' : 'Personal'))));
               actions.push(this.normalizeAction({
                 type: 'todo_add',
                 text: txt.charAt(0).toUpperCase() + txt.slice(1),
                 dueDate: cDate,
-                list: /child|school|nursery/i.test(txt) ? 'Child' : (/bill|bank|tax|budget/i.test(txt) ? 'Finance' : (/family|mum|dad/i.test(txt) ? 'Family' : 'Personal'))
+                list: inferredList
               }));
               matched = true;
             }
