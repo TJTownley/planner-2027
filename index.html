@@ -9310,6 +9310,151 @@
         box-shadow: none !important;
         border-color: rgba(255, 255, 255, 0.16) !important;
       }
+
+      /* Universal Mobile-Only Anti-Cards-Inside-Cards Flattening Across ALL Pages */
+      .habits-table tbody {
+        gap: 0 !important;
+      }
+      .habits-table tbody tr {
+        background: transparent !important;
+        border: none !important;
+        border-bottom: 1px solid var(--hairline) !important;
+        border-radius: 0 !important;
+        padding: 10px 4px !important;
+        box-shadow: none !important;
+      }
+      .habits-table tbody tr:last-child {
+        border-bottom: none !important;
+      }
+      .card .habit-strip-card,
+      .card .goal-card-inner,
+      .card .goal-ms-row,
+      .card .workout-item,
+      .card .plan-slot-card,
+      .card .plan-slot-item,
+      .card .skin-step-row,
+      .card .health-metric-box,
+      .card .fin-budget-row,
+      .card .fin-bill-row,
+      .card .fin-debt-row,
+      .card .fin-inc-row,
+      .card .fin-pot-card,
+      .card .fin-exp-swipe-fg,
+      .card .fin-exp-swipe-wrap,
+      .card .cupboard-item-card,
+      .card .shop-item-row,
+      .card .cal-ev-card,
+      .card .cal-day-ev,
+      .card .trip-flight-card,
+      .card .trip-pack-row,
+      .card .journal-entry-card,
+      .card .journal-day-note-item,
+      .card .clean-item,
+      .card .schedule-block-item,
+      .card .home-sched-item {
+        box-shadow: none !important;
+        border-top: none !important;
+        border-left-width: 0;
+        border-right: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+      }
+      .card .fin-exp-swipe-wrap {
+        border: none !important;
+        border-bottom: 1px solid var(--hairline) !important;
+        border-radius: 0 !important;
+      }
+      .card .fin-exp-swipe-wrap:last-child {
+        border-bottom: none !important;
+      }
+      .card .fin-exp-swipe-fg {
+        background: var(--glass-solid, #fbf7f0) !important;
+      }
+      .card .workout-item,
+      .card .plan-slot-item,
+      .card .skin-step-row,
+      .card .goal-ms-row,
+      .card .fin-bill-row,
+      .card .fin-debt-row,
+      .card .fin-inc-row,
+      .card .cupboard-item-card,
+      .card .shop-item-row,
+      .card .trip-pack-row,
+      .card .clean-item {
+        border-bottom: 1px solid var(--hairline) !important;
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+      }
+      .card .habit-strip-card {
+        border: none !important;
+        border-bottom: 1px solid var(--hairline) !important;
+        padding: 10px 0 !important;
+      }
+      .card .habit-strip-card:last-child {
+        border-bottom: none !important;
+      }
+      .card .fin-pot-card,
+      .card .trip-flight-card,
+      .card .plan-slot-card {
+        border: none !important;
+        border-bottom: 1px solid var(--hairline) !important;
+        padding: 10px 2px !important;
+      }
+
+      /* Universal Mobile-Only iOS Swipe-Left to Reveal Edit (✎) & Delete (×) */
+      .m-swipe-orig-btn {
+        display: none !important;
+      }
+      .m-swipe-host {
+        position: relative !important;
+        overflow: hidden !important;
+        touch-action: pan-y;
+      }
+      .m-swipe-host > *:not(.m-swipe-tray) {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+      }
+      .m-swipe-host.is-swiping > *:not(.m-swipe-tray) {
+        transition: none !important;
+      }
+      .m-swipe-tray {
+        position: absolute !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        display: flex !important;
+        align-items: stretch !important;
+        z-index: 6 !important;
+        transform: translateX(100%);
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+      .m-swipe-host.is-swiping .m-swipe-tray {
+        transition: none !important;
+      }
+      .m-swipe-host.is-swipe-open .m-swipe-tray {
+        pointer-events: auto;
+      }
+      .m-swipe-act {
+        border: 0 !important;
+        width: 52px;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        font-weight: 800;
+        color: #ffffff !important;
+        cursor: pointer;
+        padding: 0;
+        margin: 0;
+      }
+      .m-swipe-act.is-edit {
+        background: #4e6982;
+      }
+      .m-swipe-act.is-del {
+        background: #cf443a;
+      }
       .mobile-pts-pill {
         margin-left: auto;
         display: inline-flex;
@@ -10651,18 +10796,45 @@
       pointer-events: auto;
     }
 
-    /* Bottom Two-Card Frosted Glass Editor Dock (Separate Inventory Card & Shop Card) */
+    /* Top-right Frosted Season Switcher aligned horizontally with Back to Dashboard */
+    .island-editor-seasons {
+      position: fixed;
+      top: 72px;
+      right: 22px;
+      z-index: 66;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.56);
+      background: rgba(255, 252, 247, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 26px rgba(14, 14, 22, 0.16);
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s var(--ease-out);
+    }
+    body.is-island-editor .island-editor-seasons {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Single Tabbed Bottom Frosted Glass Editor Dock (Inventory & Shop Tabs) */
     .island-editor-dock {
       position: fixed;
       left: 16px;
       right: 16px;
       bottom: max(12px, env(safe-area-inset-bottom));
       z-index: 54;
-      max-width: 1400px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 0;
       color: #2a2420;
       opacity: 0;
       transform: translateY(34px);
@@ -10674,19 +10846,29 @@
       transform: translateY(0);
       pointer-events: auto;
     }
-    .island-dock-topbar {
-      display: flex;
+    .island-dock-tabs {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 8px 14px;
-      border-radius: 15px;
-      border: 1px solid rgba(255, 255, 255, 0.54);
-      background: rgba(248, 245, 240, 0.80);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 10px 28px rgba(12, 12, 20, 0.18);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(42, 36, 32, 0.08);
+    }
+    .island-dock-tab {
+      border: 0;
+      background: transparent;
+      color: #4a4039;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .island-dock-tab.is-active {
+      background: #2f2925;
+      color: #fffaf2;
+      box-shadow: 0 3px 10px rgba(24, 20, 18, 0.22);
     }
     .island-dock-points-badge {
       display: inline-flex;
@@ -10975,61 +11157,62 @@
         z-index: 66;
         padding: 7px 12px;
         font-size: 12px;
+        height: 36px;
       }
-      /* Full-height non-blocking overlay so Points & Seasons sit ABOVE the island and Inventory/Shop sit BELOW */
+      /* Mobile Season Pills: icon-only in top-right aligned inline with Back to Dashboard */
+      .island-editor-seasons {
+        top: max(12px, env(safe-area-inset-top, 0px));
+        right: 12px;
+        padding: 3px 5px;
+        gap: 4px;
+        height: 36px;
+      }
+      .island-editor-seasons .island-base-name {
+        display: none;
+      }
+      .island-editor-seasons .island-base-pill {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        border-radius: 50%;
+      }
       .island-editor-dock {
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: max(10px, env(safe-area-inset-bottom, 0px));
         max-width: none;
-        padding: calc(52px + env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px));
-        justify-content: space-between;
-        gap: 8px;
-        pointer-events: none !important;
-      }
-      body.is-island-editor .island-editor-dock {
-        pointer-events: none !important;
+        padding: 0;
       }
       body:not(.is-island-editor) .island-editor-dock,
-      body:not(.is-island-editor) .island-editor-dock * {
+      body:not(.is-island-editor) .island-editor-dock *,
+      body:not(.is-island-editor) .island-editor-seasons,
+      body:not(.is-island-editor) .island-editor-seasons * {
         visibility: hidden !important;
         pointer-events: none !important;
       }
-      body.is-island-editor .island-dock-topbar {
-        pointer-events: auto;
-      }
-      .island-dock-topbar {
-        padding: 8px 10px;
-        gap: 7px;
-      }
-      .island-dock-topbar .island-dock-sub {
-        display: none;
-      }
-      .island-dock-bases {
-        gap: 5px;
-      }
-      .island-base-pill {
-        padding: 4px 8px;
-        font-size: 11px;
-      }
-      body.is-island-editor .island-dock-split {
-        pointer-events: auto;
-      }
-      .island-dock-split {
-        grid-template-columns: 1fr;
-        gap: 7px;
-      }
       .island-dock-card {
-        padding: 8px 10px 9px;
-        border-radius: 15px;
-        gap: 6px;
+        padding: 9px 10px 10px;
+        border-radius: 16px;
+        gap: 7px;
       }
-      .island-dock-title {
-        font-size: 13px;
+      .island-dock-tab {
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      .island-dock-points-badge {
+        font-size: 11.5px;
+        padding: 3px 9px;
       }
       .island-dock-sub {
-        font-size: 10.5px;
+        display: none;
+      }
+      .island-placed-popover {
+        bottom: 224px;
       }
       /* Compact Inventory strip above the 3-column vertical Shop */
       #island-inventory-scroll .island-shelf-card {
@@ -12758,6 +12941,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
     <span>Back to Dashboard</span>
   </button>
+  <div class="island-editor-seasons" id="island-editor-seasons" role="group" aria-label="Island season"></div>
   <div class="island-placed-popover" id="island-placed-popover" hidden role="toolbar" aria-label="Selected island item actions"></div>
   <div class="island-editor-dock" id="island-editor-dock" role="region" aria-label="Island Shop and Inventory"></div>
   <div class="island-drag-chip" id="island-drag-chip" hidden></div>
@@ -16567,49 +16751,75 @@
           if (!IslandUI.editorOpen) this.enterEditorMode();
         };
 
-        // Click / tap on the 3D canvas in Editor mode selects placed items (Rotate / Store / Sell).
-        // On touch (mobile), LONG HOLD (~300ms) directly activates 3D drag-and-drop without pressing a button!
+        // Editor canvas interactions (BOTH Desktop Mouse & Mobile Touch):
+        // - LONG PRESS (~280ms) on a placed item -> immediately activates 3D drag-and-drop
+        // - QUICK SINGLE CLICK / TAP on a placed item -> opens action options (Rotate / Store / Sell)
+        // - DRAG on canvas (moving > 8px before hold triggers) -> smoothly pans the island so you can inspect off-screen edges!
         let downPos = null;
+        let panLast = null;
+        let isPanning = false;
         let holdTimer = null;
         let holdTriggered = false;
         const clearHold = () => {
           if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
         };
+        const applyPanDelta = (dx, dy) => {
+          if (!this._3d) return;
+          const ctx = this._3d;
+          const rect = stage.getBoundingClientRect();
+          const sw = Math.max(300, rect.width);
+          const sh = Math.max(260, rect.height);
+          const asp = sw / sh;
+          const frustum = ctx.lastEditorFrustum || 14;
+          ctx.editorPanX = Math.max(-4.8, Math.min(4.8, (ctx.editorPanX || 0) - (dx / sw) * (frustum * asp)));
+          ctx.editorPanY = Math.max(-3.8, Math.min(3.8, (ctx.editorPanY || 0) + (dy / sh) * frustum));
+        };
         const onCanvasDown = (cx, cy, isTouch = false) => {
           clearHold();
           holdTriggered = false;
+          isPanning = false;
           downPos = { x: cx, y: cy };
-          if (isTouch && IslandUI.editorOpen && !IslandUI.dragging) {
+          panLast = { x: cx, y: cy };
+          if (IslandUI.editorOpen && !IslandUI.dragging) {
             const hitPlaced = this._raycastPlacedItem(cx, cy);
             if (hitPlaced) {
               holdTimer = setTimeout(() => {
                 holdTimer = null;
-                if (!downPos || !IslandUI.editorOpen || IslandUI.dragging) return;
+                if (!downPos || isPanning || !IslandUI.editorOpen || IslandUI.dragging) return;
                 holdTriggered = true;
                 downPos = null;
+                panLast = null;
                 try { navigator.vibrate?.(18); } catch {}
                 this._startDrag({
                   mode: 'move',
                   placedId: hitPlaced.id,
                   type: hitPlaced.type || hitPlaced.decorId,
                   rotation: hitPlaced.rotation || 0
-                }, cx, cy, true);
-              }, 300);
+                }, cx, cy, isTouch);
+              }, 280);
             }
           }
         };
-        const onCanvasMoveTouch = (cx, cy) => {
-          if (!downPos || !holdTimer) return;
-          if (Math.hypot(cx - downPos.x, cy - downPos.y) > 10) {
+        const onCanvasMove = (cx, cy) => {
+          if (!downPos || !IslandUI.editorOpen || IslandUI.dragging) return;
+          const totalDist = Math.hypot(cx - downPos.x, cy - downPos.y);
+          if (totalDist > 8) {
             clearHold();
+            isPanning = true;
+            if (panLast) {
+              applyPanDelta(cx - panLast.x, cy - panLast.y);
+              panLast = { x: cx, y: cy };
+            }
           }
         };
         const onCanvasUp = (cx, cy) => {
           clearHold();
-          if (holdTriggered) { holdTriggered = false; downPos = null; return; }
+          if (holdTriggered) { holdTriggered = false; downPos = null; panLast = null; isPanning = false; return; }
+          if (isPanning) { isPanning = false; downPos = null; panLast = null; return; }
           if (!IslandUI.editorOpen || IslandUI.dragging || !downPos) return;
           const dist = Math.hypot(cx - downPos.x, cy - downPos.y);
           downPos = null;
+          panLast = null;
           if (dist > 10) return;
           const hitPlaced = this._raycastPlacedItem(cx, cy);
           if (hitPlaced) {
@@ -16624,21 +16834,32 @@
             }
           }
         };
-        renderer.domElement.addEventListener('mousedown', (e) => onCanvasDown(e.clientX, e.clientY, false));
-        renderer.domElement.addEventListener('mouseup', (e) => onCanvasUp(e.clientX, e.clientY));
+        renderer.domElement.addEventListener('mousedown', (e) => {
+          if (e.button === 0) onCanvasDown(e.clientX, e.clientY, false);
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (downPos && IslandUI.editorOpen && !IslandUI.dragging) onCanvasMove(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', (e) => {
+          if (downPos) onCanvasUp(e.clientX, e.clientY);
+        });
         renderer.domElement.addEventListener('touchstart', (e) => {
           if (e.touches.length === 1) onCanvasDown(e.touches[0].clientX, e.touches[0].clientY, true);
-          else clearHold();
+          else { clearHold(); downPos = null; panLast = null; isPanning = false; }
         }, { passive: true });
         renderer.domElement.addEventListener('touchmove', (e) => {
-          if (e.touches.length === 1) onCanvasMoveTouch(e.touches[0].clientX, e.touches[0].clientY);
-          else clearHold();
-        }, { passive: true });
+          if (e.touches.length === 1 && downPos) {
+            onCanvasMove(e.touches[0].clientX, e.touches[0].clientY);
+            if (isPanning && e.cancelable) e.preventDefault();
+          } else {
+            clearHold();
+          }
+        }, { passive: false });
         renderer.domElement.addEventListener('touchend', (e) => {
           if (e.changedTouches.length === 1) onCanvasUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-          else clearHold();
+          else { clearHold(); downPos = null; panLast = null; isPanning = false; }
         }, { passive: true });
-        renderer.domElement.addEventListener('touchcancel', () => { clearHold(); downPos = null; holdTriggered = false; }, { passive: true });
+        renderer.domElement.addEventListener('touchcancel', () => { clearHold(); downPos = null; panLast = null; isPanning = false; holdTriggered = false; }, { passive: true });
 
         // Hover tile outline in Editor mode (when moving mouse over the grid)
         renderer.domElement.addEventListener('mousemove', (e) => {
@@ -16708,9 +16929,11 @@
           }
           // Size frustum so the 12x12 island fits nicely inside anchorH in Dashboard mode
           const dashFrustum = Math.max(12.2, (10.6 * sh) / Math.max(240, anchorH));
-          // Editor framing: zoomed-in full-screen diorama sitting cleanly above the bottom dock
+          // Editor framing: zoomed-in full-screen diorama sitting cleanly ABOVE the single tabbed bottom card
+          // so ALL 12x12 buildable squares are completely visible on desktop, plus smooth user drag-to-pan!
           const isNarrow = sw <= 880;
-          const editorFrustum = isNarrow ? Math.max(15.2, 13.0 / Math.max(0.56, asp)) : Math.max(11.6, 15.8 / Math.max(1.1, asp));
+          const editorFrustum = isNarrow ? Math.max(14.8, 12.6 / Math.max(0.56, asp)) : Math.max(12.2, 14.6 / Math.max(1.1, asp));
+          ctx.lastEditorFrustum = editorFrustum;
 
           const curFrustum = dashFrustum + (editorFrustum - dashFrustum) * easeZ;
           const halfH = curFrustum / 2;
@@ -16719,9 +16942,9 @@
           // Screen-space center offset -> camera frustum shift
           const dashShiftX = -((anchorCx / sw) - 0.5) * (dashFrustum * asp);
           const dashShiftY = ((anchorCy / sh) - 0.5) * dashFrustum;
-          const editorShiftX = 0;
-          // Negative shiftY lifts the 3D island UP in screen space (above bottom Inventory/Shop on mobile)
-          const editorShiftY = isNarrow ? -2.85 : 1.05;
+          const editorShiftX = (ctx.editorPanX || 0);
+          // Negative shiftY lifts the 3D island UP in screen space so all bottom grid tiles stay above the bottom dock
+          const editorShiftY = (isNarrow ? -2.05 : -1.55) + (ctx.editorPanY || 0);
 
           const curShiftX = dashShiftX + (editorShiftX - dashShiftX) * easeZ;
           const curShiftY = dashShiftY + (editorShiftY - dashShiftY) * easeZ;
@@ -17476,6 +17699,10 @@
         }
         IslandUI.editorOpen = true;
         IslandUI.selectedPlacedId = null;
+        if (this._3d) {
+          this._3d.editorPanX = 0;
+          this._3d.editorPanY = 0;
+        }
         document.body.classList.add('is-island-editor');
         this._preloadEditorProps();
         this.renderEditorDock();
@@ -17487,6 +17714,10 @@
         this._cancelDrag();
         IslandUI.editorOpen = false;
         IslandUI.selectedPlacedId = null;
+        if (this._3d) {
+          this._3d.editorPanX = 0;
+          this._3d.editorPanY = 0;
+        }
         document.body.classList.remove('is-island-editor', 'is-island-dragging');
         this._hideHoverTile();
         this._updateSelectionRing();
@@ -17718,9 +17949,10 @@
         this._clearDragVisuals();
       },
 
-      /* --- RENDER TWO SEPARATE FROSTED CARDS: INVENTORY CARD + ISLAND SHOP CARD --- */
+      /* --- RENDER TOP-RIGHT SEASONS + SINGLE TABBED BOTTOM CARD (INVENTORY & SHOP) --- */
       renderEditorDock() {
         const dock = document.getElementById('island-editor-dock');
+        const seasonsBar = document.getElementById('island-editor-seasons');
         if (!dock) return;
         const isl = normalizeIslandState(State.data.island, State.data.points, State.data.rewardedClaims);
         const pts = Number(State.data.points) || 0;
@@ -17731,34 +17963,50 @@
           .filter(x => Boolean(x.meta));
         const totalInvCount = invItems.reduce((sum, x) => sum + (Number(x.entry.count) || 0), 0);
 
-        dock.innerHTML = `
-          <div class="island-dock-topbar">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <span class="island-dock-points-badge tabular">✦ <span class="points-pill-val">${pts}</span> Points</span>
-              <span class="island-dock-sub">Drag from Inventory to place &middot; Click placed items to move, rotate (R), store, or sell</span>
-            </div>
-            <div class="island-dock-bases" role="group" aria-label="Island season">
-              ${ISLAND_BASES.map(b => `
-                <button type="button" class="island-base-pill ${isl.baseStyle === b.id ? 'is-active' : ''}" data-dock-base="${b.id}" title="${esc(b.desc)}">${b.emoji} ${esc(b.name)}</button>
-              `).join('')}
-            </div>
-          </div>
+        if (!IslandUI.dockTab) {
+          IslandUI.dockTab = totalInvCount > 0 ? 'inventory' : 'shop';
+        }
+        const activeTab = IslandUI.dockTab === 'shop' ? 'shop' : 'inventory';
 
-          <div class="island-dock-split">
-            <!-- CARD 1: YOUR INVENTORY (Draggable items in stock + Sell button) -->
-            <section class="island-dock-card" aria-label="Your Island Inventory">
-              <div class="island-dock-card-head">
-                <div class="island-dock-title tabular">Your Inventory &bull; ${totalInvCount} ${totalInvCount === 1 ? 'item' : 'items'}</div>
-                <div class="island-dock-sub">Drag onto green grid squares</div>
+        // Top-right Season switcher aligned inline with Back to Dashboard (icon-only on mobile)
+        if (seasonsBar) {
+          seasonsBar.innerHTML = ISLAND_BASES.map(b => `
+            <button type="button" class="island-base-pill ${isl.baseStyle === b.id ? 'is-active' : ''}" data-dock-base="${b.id}" title="${esc(b.name)} — ${esc(b.desc)}" aria-label="${esc(b.name)} season">
+              <span aria-hidden="true">${b.emoji}</span><span class="island-base-name"> ${esc(b.name)}</span>
+            </button>
+          `).join('');
+          seasonsBar.querySelectorAll('[data-dock-base]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              this.selectBase(btn.dataset.dockBase);
+              const b = this.getBase(btn.dataset.dockBase);
+              toast(`Island season: ${b.emoji} ${b.name}`);
+            });
+          });
+        }
+
+        // Single frosted bottom card with Inventory & Shop tabs
+        dock.innerHTML = `
+          <section class="island-dock-card" aria-label="Island Inventory and Shop">
+            <div class="island-dock-card-head" style="align-items:center;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="island-dock-tabs" role="tablist" aria-label="Island dock tabs">
+                  <button type="button" role="tab" aria-selected="${activeTab === 'inventory'}" class="island-dock-tab ${activeTab === 'inventory' ? 'is-active' : ''}" data-dock-tab="inventory">Inventory (${totalInvCount})</button>
+                  <button type="button" role="tab" aria-selected="${activeTab === 'shop'}" class="island-dock-tab ${activeTab === 'shop' ? 'is-active' : ''}" data-dock-tab="shop">Island Shop</button>
+                </div>
+                <span class="island-dock-sub">${activeTab === 'inventory' ? 'Hold item to drag onto green tiles · Click placed items for options · Drag sky to pan' : 'Buy 1× items into your Inventory'}</span>
               </div>
+              <span class="island-dock-points-badge tabular">✦ <span class="points-pill-val">${pts}</span> pts</span>
+            </div>
+
+            ${activeTab === 'inventory' ? `
               <div class="island-shelf-scroll" id="island-inventory-scroll">
                 ${invItems.length === 0 ? `
-                  <div class="island-shelf-empty">Inventory is empty &mdash; buy items from the Island Shop card to place them on your island.</div>
+                  <div class="island-shelf-empty">Inventory is empty &mdash; switch to <strong>Island Shop</strong> to buy items for your island.</div>
                 ` : invItems.map(({ entry, meta }) => {
                   const count = Number(entry.count) || 0;
                   const sellVal = this.getSellPrice(meta.id);
                   return `
-                    <div class="island-shelf-card is-draggable" data-shelf-type="${meta.id}" data-shelf-count="${count}" title="Drag to place ${esc(meta.name)}">
+                    <div class="island-shelf-card is-draggable" data-shelf-type="${meta.id}" data-shelf-count="${count}" title="Hold to drag ${esc(meta.name)} onto the island">
                       <div class="island-shelf-thumb">
                         <svg width="40" height="40" viewBox="-26 -38 52 50" aria-hidden="true">
                           ${this.renderDecorPropSvg(meta.id, false)}
@@ -17766,7 +18014,7 @@
                       </div>
                       <div class="island-shelf-info">
                         <div class="island-shelf-name">${esc(meta.name)}</div>
-                        <div class="island-shelf-stock tabular">x${count} in stock &middot; Drag</div>
+                        <div class="island-shelf-stock tabular">x${count} &middot; Hold to drag</div>
                       </div>
                       <div class="island-shelf-actions">
                         <span class="island-grip-dots" aria-hidden="true">⋮⋮</span>
@@ -17775,14 +18023,7 @@
                     </div>`;
                 }).join('')}
               </div>
-            </section>
-
-            <!-- CARD 2: ISLAND SHOP (Buy singular copies into Inventory) -->
-            <section class="island-dock-card" aria-label="Island Shop">
-              <div class="island-dock-card-head">
-                <div class="island-dock-title">Island Shop</div>
-                <div class="island-dock-sub">Buy 1&times; items into your Inventory</div>
-              </div>
+            ` : `
               <div class="island-shelf-scroll" id="island-shop-scroll">
                 ${ISLAND_DECOR.map(item => {
                   const ownedCount = this.getInventoryCount(item.id);
@@ -17805,15 +18046,14 @@
                     </div>`;
                 }).join('')}
               </div>
-            </section>
-          </div>
+            `}
+          </section>
         `;
 
-        dock.querySelectorAll('[data-dock-base]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            this.selectBase(btn.dataset.dockBase);
-            const b = this.getBase(btn.dataset.dockBase);
-            toast(`Island season: ${b.emoji} ${b.name}`);
+        dock.querySelectorAll('[data-dock-tab]').forEach(tabBtn => {
+          tabBtn.addEventListener('click', () => {
+            IslandUI.dockTab = tabBtn.dataset.dockTab;
+            this.renderEditorDock();
           });
         });
 
@@ -17824,7 +18064,7 @@
             e.stopPropagation();
             const res = this.buyItem(btn.dataset.shelfBuy);
             if (res.ok) {
-              toast(`Bought 1× ${res.item.name} — added to Your Inventory!`);
+              toast(`Bought 1× ${res.item.name} — added to Inventory!`);
             } else {
               toast('Not enough points yet');
             }
@@ -17843,19 +18083,10 @@
           });
         });
 
-        // True interactive Mouse & Mobile Safari Touch drag start on Inventory cards
-        // On touch (mobile): LONG HOLD (~280ms) activates drag-and-drop; quick TAP opens other options!
+        // Inventory cards: LONG HOLD (~260ms) activates 3D drag-and-drop; quick TAP/CLICK opens options
         dock.querySelectorAll('#island-inventory-scroll .island-shelf-card.is-draggable').forEach(card => {
           const type = card.dataset.shelfType;
-          card.addEventListener('mousedown', (e) => {
-            if (e.button !== 0 || e.target.closest('button')) return;
-            e.preventDefault();
-            this._startDrag({ mode: 'new', type, rotation: 0 }, e.clientX, e.clientY, false);
-          });
-          card.addEventListener('touchstart', (e) => {
-            if (e.target.closest('button') || e.touches.length !== 1) return;
-            const startX = e.touches[0].clientX;
-            const startY = e.touches[0].clientY;
+          const bindPress = (startX, startY, isTouch) => {
             let moved = false;
             let holdFired = false;
             const timer = setTimeout(() => {
@@ -17863,13 +18094,12 @@
               holdFired = true;
               cleanup();
               try { navigator.vibrate?.(18); } catch {}
-              this._startDrag({ mode: 'new', type, rotation: 0 }, startX, startY, true);
-            }, 280);
+              this._startDrag({ mode: 'new', type, rotation: 0 }, startX, startY, isTouch);
+            }, 260);
             const onMove = (ev) => {
-              if (!ev.touches.length) return;
-              const dx = ev.touches[0].clientX - startX;
-              const dy = ev.touches[0].clientY - startY;
-              if (Math.hypot(dx, dy) > 10) {
+              const pt = isTouch ? ev.touches?.[0] : ev;
+              if (!pt) return;
+              if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 10) {
                 moved = true;
                 clearTimeout(timer);
                 cleanup();
@@ -17883,13 +18113,33 @@
               }
             };
             const cleanup = () => {
-              window.removeEventListener('touchmove', onMove);
-              window.removeEventListener('touchend', onEnd);
-              window.removeEventListener('touchcancel', cleanup);
+              if (isTouch) {
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onEnd);
+                window.removeEventListener('touchcancel', onCancel);
+              } else {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onEnd);
+              }
             };
-            window.addEventListener('touchmove', onMove, { passive: true });
-            window.addEventListener('touchend', onEnd, { passive: true });
-            window.addEventListener('touchcancel', () => { clearTimeout(timer); cleanup(); }, { passive: true });
+            const onCancel = () => { clearTimeout(timer); cleanup(); };
+            if (isTouch) {
+              window.addEventListener('touchmove', onMove, { passive: true });
+              window.addEventListener('touchend', onEnd, { passive: true });
+              window.addEventListener('touchcancel', onCancel, { passive: true });
+            } else {
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onEnd);
+            }
+          };
+          card.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || e.target.closest('button')) return;
+            e.preventDefault();
+            bindPress(e.clientX, e.clientY, false);
+          });
+          card.addEventListener('touchstart', (e) => {
+            if (e.target.closest('button') || e.touches.length !== 1) return;
+            bindPress(e.touches[0].clientX, e.touches[0].clientY, true);
           }, { passive: true });
         });
       },
@@ -17947,9 +18197,7 @@
         pop.hidden = false;
         pop.innerHTML = `
           <span>${esc(meta?.name || item.type)}</span>
-          <span class="island-hold-mobile-hint" style="display:none; font-size:11px; color:var(--ink-muted);">Hold item to drag</span>
-          <span class="island-move-desktop-only tabular" style="font-size:11px; color:var(--ink-muted);">(${item.x + 1}, ${item.y + 1})</span>
-          <button type="button" class="btn btn-sm btn-primary island-move-desktop-only" id="isl-act-move">Move</button>
+          <span style="font-size:11px; color:var(--ink-muted);">Hold item to move</span>
           <button type="button" class="btn btn-sm" id="isl-act-rot">Rotate 90&deg;</button>
           <button type="button" class="btn btn-sm" id="isl-act-store">Store</button>
           <button type="button" class="btn btn-sm btn-danger tabular" id="isl-act-sell">Sell +${sellVal} pts</button>
@@ -35316,7 +35564,190 @@
         const meta = ALL_PAGES.find(p => p.id === State.currentPage) || ALL_PAGES[0];
         renderStubPage(root, meta);
       }
+      if (typeof MobileSwipeReveal !== 'undefined') MobileSwipeReveal.enhance(root);
     }
+
+    /* ------------------------------------------------------------------------
+       MOBILE-ONLY iOS SWIPE-LEFT TO REVEAL EDIT (✎) & DELETE (×) ENGINE
+       ------------------------------------------------------------------------ */
+    const MobileSwipeReveal = {
+      _openHost: null,
+      _observer: null,
+      _globalBound: false,
+
+      init() {
+        if (!this._globalBound) {
+          this._globalBound = true;
+          document.addEventListener('touchstart', (e) => {
+            if (this._openHost && !this._openHost.contains(e.target)) {
+              this.close(this._openHost);
+            }
+          }, { passive: true });
+        }
+        const main = document.getElementById('app-main');
+        if (main && !this._observer && typeof MutationObserver !== 'undefined') {
+          let rafPending = false;
+          this._observer = new MutationObserver(() => {
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(() => {
+              rafPending = false;
+              this.enhance(main);
+            });
+          });
+          this._observer.observe(main, { childList: true, subtree: true });
+        }
+        if (main) this.enhance(main);
+      },
+
+      close(host) {
+        if (!host) return;
+        host.classList.remove('is-swipe-open', 'is-swiping');
+        this._setOffset(host, 0);
+        if (this._openHost === host) this._openHost = null;
+      },
+
+      _setOffset(host, px) {
+        const tray = host.querySelector(':scope > .m-swipe-tray');
+        const trayW = tray ? (tray.dataset.trayW ? Number(tray.dataset.trayW) : 104) : 104;
+        for (const ch of host.children) {
+          if (ch === tray) continue;
+          ch.style.transform = px ? `translateX(${px}px)` : '';
+        }
+        if (tray) {
+          const reveal = Math.max(0, Math.min(trayW, -px));
+          const pct = trayW > 0 ? ((trayW - reveal) / trayW) * 100 : 100;
+          tray.style.transform = `translateX(${pct}%)`;
+        }
+      },
+
+      _findSwipeHost(btn) {
+        return btn.closest(
+          '.habits-table tbody tr, .todo-item, .clean-item, .cr-tl-row, .goal-ms-row, .workout-item, .plan-slot-item, .skin-step-row, .cupboard-item-card, .shop-item-row, .trip-pack-row, .trip-flight-card, .fin-bill-row, .fin-debt-row, .fin-inc-row, .fin-pot-card, .cal-day-ev, .cal-ev-card, .meal-plan-chip, .goal-card, .recipe-card'
+        );
+      },
+
+      _classifyActionBtn(btn) {
+        if (!btn || btn.closest('.fin-exp-swipe-wrap') || btn.closest('.m-swipe-tray') || btn.closest('form')) return null;
+        const attrs = Array.from(btn.attributes).map(a => a.name);
+        const aria = (btn.getAttribute('aria-label') || btn.getAttribute('title') || '').toLowerCase();
+        const txt = (btn.textContent || '').trim();
+        const isEdit = attrs.some(n => /^data-.*edit$/i.test(n))
+          || (txt === '✎' || txt === '✏' || /\bedit\b/.test(aria));
+        const isDel = attrs.some(n => /^data-.*(del|delete|rm|remove)$/i.test(n))
+          || ((txt === '×' || txt === '✕') && /delete|remove/.test(aria));
+        if (isEdit && !isDel) return 'edit';
+        if (isDel) return 'del';
+        return null;
+      },
+
+      enhance(root) {
+        if (!root) return;
+        const buttons = root.querySelectorAll('button.todo-icon-btn, button[data-hab-edit], button[data-hab-del], button[data-todo-edit], button[data-todo-del], button[data-cr-edit], button[data-cr-del], button[data-fit-del], button[data-goal-edit], button[data-goal-del], button[data-goal-ms-del], button[data-meal-rm], button[data-meal-del-recipe], button[data-shop-del-extra]');
+        const hostMap = new Map();
+
+        buttons.forEach(btn => {
+          const kind = this._classifyActionBtn(btn);
+          if (!kind) return;
+          const host = this._findSwipeHost(btn);
+          if (!host || host.dataset.mSwipeBound === '1') return;
+          if (!hostMap.has(host)) hostMap.set(host, { edit: null, del: null });
+          const entry = hostMap.get(host);
+          if (kind === 'edit' && !entry.edit) entry.edit = btn;
+          if (kind === 'del' && !entry.del) entry.del = btn;
+        });
+
+        hostMap.forEach((pair, host) => {
+          if (!pair.edit && !pair.del) return;
+          host.dataset.mSwipeBound = '1';
+          host.classList.add('m-swipe-host');
+          if (pair.edit) pair.edit.classList.add('m-swipe-orig-btn');
+          if (pair.del) pair.del.classList.add('m-swipe-orig-btn');
+
+          const tray = document.createElement('div');
+          tray.className = 'm-swipe-tray';
+          const count = (pair.edit ? 1 : 0) + (pair.del ? 1 : 0);
+          const trayW = count * 52;
+          tray.dataset.trayW = String(trayW);
+          tray.style.display = 'none';
+
+          if (pair.edit) {
+            const eb = document.createElement('button');
+            eb.type = 'button';
+            eb.className = 'm-swipe-act is-edit';
+            eb.setAttribute('aria-label', pair.edit.getAttribute('aria-label') || 'Edit');
+            eb.innerHTML = '&#9998;';
+            eb.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              this.close(host);
+              pair.edit.click();
+            });
+            tray.appendChild(eb);
+          }
+          if (pair.del) {
+            const db = document.createElement('button');
+            db.type = 'button';
+            db.className = 'm-swipe-act is-del';
+            db.setAttribute('aria-label', pair.del.getAttribute('aria-label') || 'Delete');
+            db.innerHTML = '&times;';
+            db.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              this.close(host);
+              pair.del.click();
+            });
+            tray.appendChild(db);
+          }
+          host.appendChild(tray);
+
+          let sx = 0, sy = 0, swiping = false, startOpen = false, curX = 0;
+          host.addEventListener('touchstart', (e) => {
+            if (window.innerWidth > 880 || e.touches.length !== 1) return;
+            if (e.target.closest('.m-swipe-tray')) return;
+            sx = e.touches[0].clientX;
+            sy = e.touches[0].clientY;
+            swiping = false;
+            startOpen = host.classList.contains('is-swipe-open');
+            curX = startOpen ? -trayW : 0;
+          }, { passive: true });
+
+          host.addEventListener('touchmove', (e) => {
+            if (window.innerWidth > 880 || e.touches.length !== 1) return;
+            if (e.target.closest('.m-swipe-tray')) return;
+            const dx = e.touches[0].clientX - sx;
+            const dy = e.touches[0].clientY - sy;
+            if (!swiping) {
+              if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) return;
+              if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                swiping = true;
+                if (this._openHost && this._openHost !== host) this.close(this._openHost);
+                host.classList.add('is-swiping');
+              } else {
+                return;
+              }
+            }
+            if (e.cancelable) e.preventDefault();
+            const base = startOpen ? -trayW : 0;
+            curX = Math.max(-trayW - 14, Math.min(0, base + dx));
+            this._setOffset(host, curX);
+          }, { passive: false });
+
+          const finishSwipe = () => {
+            if (!swiping) return;
+            swiping = false;
+            host.classList.remove('is-swiping');
+            if (curX < -trayW * 0.42) {
+              host.classList.add('is-swipe-open');
+              this._setOffset(host, -trayW);
+              this._openHost = host;
+            } else {
+              this.close(host);
+            }
+          };
+          host.addEventListener('touchend', finishSwipe, { passive: true });
+          host.addEventListener('touchcancel', finishSwipe, { passive: true });
+        });
+      }
+    };
 
     /* ------------------------------------------------------------------------
        SITE-WIDE ICON DROPDOWN PICKER (Enhances every input[name="icon"] automatically)
@@ -37183,6 +37614,7 @@
       RewardsEngine.syncPointsUI();
       VoiceEngine.bind();
       IconPicker.init();
+      MobileSwipeReveal.init();
 
       const hashPage = (location.hash || '').replace('#', '').trim();
       const validPage = hashPage === 'settings' || ALL_PAGES.some(p => p.id === hashPage);
