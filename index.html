@@ -11059,6 +11059,66 @@
       font-size: 12.5px;
       font-weight: 800;
     }
+    .island-shop-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .island-shop-filter-pill {
+      border: 1px solid rgba(42, 36, 32, 0.14);
+      background: rgba(255, 255, 255, 0.72);
+      color: #3d342e;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .island-shop-filter-pill:hover {
+      background: rgba(255, 255, 255, 0.96);
+    }
+    .island-shop-filter-pill.is-active {
+      background: #2f2925;
+      border-color: #2f2925;
+      color: #fffaf2;
+    }
+    .island-shop-filter-pill.is-now-season:not(.is-active) {
+      border-color: rgba(164, 92, 54, 0.45);
+      background: rgba(255, 246, 232, 0.88);
+      color: #6b381e;
+    }
+    .island-season-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(42, 36, 32, 0.08);
+      color: #4d423a;
+      width: fit-content;
+    }
+    .island-season-tag.is-spring { background: rgba(201, 90, 126, 0.16); color: #8c2c4d; }
+    .island-season-tag.is-summer { background: rgba(56, 130, 118, 0.16); color: #1f5c52; }
+    .island-season-tag.is-autumn { background: rgba(196, 86, 34, 0.16);  color: #8a3512; }
+    .island-season-tag.is-winter { background: rgba(68, 118, 168, 0.16); color: #244f7a; }
+    /* Deepened Morning/Spring UI contrast against bright sunrise skies */
+    [data-theme="dynamic"][data-solar-stage="morning"] .island-editor-back,
+    [data-theme="dynamic"][data-solar-stage="morning"] .island-editor-seasons {
+      background: rgba(252, 247, 238, 0.90);
+      border-color: rgba(66, 52, 38, 0.20);
+      color: #221a15;
+    }
+    [data-theme="dynamic"][data-solar-stage="morning"] .home-hero-greeting,
+    [data-theme="dynamic"][data-solar-stage="morning"] .home-hero-datetime {
+      text-shadow: 0 2px 14px rgba(26, 18, 12, 0.42), 0 1px 3px rgba(26, 18, 12, 0.34);
+    }
     .island-dock-split {
       display: grid;
       grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -13955,21 +14015,81 @@
       };
     }
 
+    function getCurrentCalendarSeason(date = new Date()) {
+      const m = date.getMonth() + 1; // 1..12
+      if (m >= 3 && m <= 5) return 'spring';
+      if (m >= 6 && m <= 8) return 'summer';
+      if (m >= 9 && m <= 11) return 'autumn';
+      return 'winter';
+    }
+
+    const ISLAND_STREAM_TILE_SET = new Set([
+      '7,3', '7,4', '6,4', '6,5', '6,6', '5,6', '5,7',
+      '4,7', '4,8', '3,8', '3,9', '2,9', '2,10', '2,11'
+    ]);
+
+    function isLockedPermanentIslandTile(gx, gy) {
+      if (gx < 0 || gy < 0 || gx >= 12 || gy >= 12) return true;
+      const k = `${gx},${gy}`;
+      // Permanent fixtures locked on the island base: House (1..2, 2..3), Bridge (5,7)/(6,6), River, Hill Steps (5,3..4), chamfered corners
+      const isHouse = (gx >= 1 && gx <= 2 && gy >= 2 && gy <= 3);
+      const isBridge = (gx === 5 && gy === 7) || (gx === 6 && gy === 6);
+      const isWater = ISLAND_STREAM_TILE_SET.has(k);
+      const isSteps = (gx === 5 && gy === 3) || (gx === 5 && gy === 4);
+      const isCornerCut = (gx === 0 && gy === 0) || (gx === 11 && gy === 0) || (gx === 0 && gy === 11) || (gx === 11 && gy === 11);
+      return isHouse || isBridge || isWater || isSteps || isCornerCut;
+    }
+
+    function findNearestFreeIslandTile(prefX, prefY, occupiedSet) {
+      let best = null;
+      let bestDist = Infinity;
+      for (let y = 0; y < 12; y++) {
+        for (let x = 0; x < 12; x++) {
+          if (isLockedPermanentIslandTile(x, y)) continue;
+          const k = `${x},${y}`;
+          if (occupiedSet.has(k)) continue;
+          const d = (x - prefX) * (x - prefX) + (y - prefY) * (y - prefY);
+          if (d < bestDist) {
+            bestDist = d;
+            best = { x, y };
+          }
+        }
+      }
+      return best;
+    }
+
     function defaultIslandState(ts = nowIso()) {
+      const curSeason = getCurrentCalendarSeason();
       return {
-        baseStyle: 'autumn',
-        baseId: 'autumn',
+        baseStyle: curSeason,
+        baseId: curSeason,
         gridSize: 12,
         ownedBases: ['spring', 'summer', 'autumn', 'winter'],
+        // Cozy editable starter diorama matching reference silhouette (every item below can be moved, rotated, stored, or sold!)
         placedItems: [
-          { id: 'isl-starter-lantern', type: 'lantern-stone', x: 3, y: 8, rotation: 0 },
-          { id: 'isl-starter-flower',  type: 'flower-patch',  x: 6, y: 9, rotation: 0 }
+          { id: 'isl-starter-cherry-l',  type: 'sakura-tree',   x: 0, y: 4, rotation: 0 },
+          { id: 'isl-starter-pine-l',    type: 'pine-tree',     x: 0, y: 3, rotation: 0 },
+          { id: 'isl-starter-cherry-h',  type: 'sakura-tree',   x: 3, y: 1, rotation: 0 },
+          { id: 'isl-starter-oak-h',     type: 'oak-tree',      x: 5, y: 0, rotation: 0 },
+          { id: 'isl-starter-maple-h',   type: 'maple-bonsai',  x: 6, y: 0, rotation: 0 },
+          { id: 'isl-starter-pine-h',    type: 'pine-tree',     x: 7, y: 1, rotation: 0 },
+          { id: 'isl-starter-watermill', type: 'watermill-prop',x: 8, y: 3, rotation: 0 },
+          { id: 'isl-starter-pagoda',    type: 'tea-pavilion',  x: 9, y: 2, rotation: 0 },
+          { id: 'isl-starter-pine-r',    type: 'pine-tree',     x: 10, y: 4, rotation: 0 },
+          { id: 'isl-starter-maple-r',   type: 'maple-bonsai',  x: 10, y: 5, rotation: 0 },
+          { id: 'isl-starter-pond',      type: 'koi-pond',      x: 9, y: 6, rotation: 0 },
+          { id: 'isl-starter-bench',     type: 'wooden-bench',  x: 10, y: 6, rotation: 270 },
+          { id: 'isl-starter-garden',    type: 'flower-patch',  x: 1, y: 6, rotation: 0 },
+          { id: 'isl-starter-fence',     type: 'timber-fence',  x: 2, y: 7, rotation: 0 },
+          { id: 'isl-starter-flower-f',  type: 'flower-patch',  x: 5, y: 9, rotation: 0 },
+          { id: 'isl-starter-lantern',   type: 'lantern-stone', x: 4, y: 9, rotation: 0 }
         ],
         inventory: [
-          { type: 'lantern-stone', count: 2 },
-          { type: 'sakura-tree',   count: 1 },
-          { type: 'pine-tree',     count: 1 },
-          { type: 'flower-patch',  count: 1 }
+          { type: 'lantern-stone',   count: 2 },
+          { type: 'sakura-tree',     count: 1 },
+          { type: 'pine-tree',       count: 1 },
+          { type: 'flower-patch',    count: 1 },
+          { type: 'tea-table',       count: 1 }
         ],
         points: 120,
         rewardedClaims: [],
@@ -14002,11 +14122,9 @@
           if (cnt > 0) addInv(String(entry.type), cnt);
         }
       } else if (raw && Array.isArray(raw.ownedDecor)) {
-        // Safe migration from previous ownedDecor array -> singular inventory counts
         for (const did of raw.ownedDecor) {
           if (did) addInv(String(did), 1);
         }
-        // Also ensure starter crafting items are available when upgrading
         if (!invMap.size) {
           for (const d of def.inventory) addInv(d.type, d.count);
         }
@@ -14014,7 +14132,7 @@
         for (const d of def.inventory) addInv(d.type, d.count);
       }
 
-      // Normalize placedItems: Array<{ id, type, x, y, rotation }>
+      // Normalize placedItems & safely migrate any item sitting on locked permanent House/Bridge/River/Steps tiles
       let placedItems = [];
       if (raw && Array.isArray(raw.placedItems)) {
         const seen = new Set();
@@ -14027,20 +14145,29 @@
           if (!Number.isFinite(gx)) gx = 3;
           if (!Number.isFinite(gy)) gy = 8;
           if (isLegacy5x5) {
-            // Map legacy 5x5 coords onto open buildable meadow area on the 12x12 diorama
             gx = Math.max(1, Math.min(10, gx + 5));
             gy = Math.max(6, Math.min(10, gy + 6));
           } else {
             gx = Math.max(0, Math.min(gridSize - 1, gx));
             gy = Math.max(0, Math.min(gridSize - 1, gy));
           }
+          // If legacy item collides with a locked permanent fixture (house/bridge/river/steps) or duplicate tile,
+          // safely relocate to nearest free tile or return to inventory!
+          if (isLockedPermanentIslandTile(gx, gy) || seen.has(`${gx},${gy}`)) {
+            const alt = findNearestFreeIslandTile(gx, gy, seen);
+            if (!alt) {
+              addInv(itemType, 1);
+              continue;
+            }
+            gx = alt.x;
+            gy = alt.y;
+          }
           const key = `${gx},${gy}`;
-          if (seen.has(key)) continue;
           seen.add(key);
           placedItems.push({
             id: p.id ? String(p.id) : uid(),
             type: itemType,
-            decorId: itemType, // alias for backwards compatibility
+            decorId: itemType,
             x: gx,
             y: gy,
             rotation: ((Number(p.rotation) || 0) % 360 + 360) % 360
@@ -14048,9 +14175,16 @@
         }
       } else if (raw && raw.slots && typeof raw.slots === 'object') {
         const slotToCoord = { north: [5, 2], west: [2, 7], center: [7, 7], east: [9, 7], south: [7, 10] };
+        const seen = new Set();
         for (const [slotId, decorId] of Object.entries(raw.slots)) {
           if (!decorId || !slotToCoord[slotId]) continue;
-          const [x, y] = slotToCoord[slotId];
+          let [x, y] = slotToCoord[slotId];
+          if (isLockedPermanentIslandTile(x, y) || seen.has(`${x},${y}`)) {
+            const alt = findNearestFreeIslandTile(x, y, seen);
+            if (!alt) { addInv(String(decorId), 1); continue; }
+            x = alt.x; y = alt.y;
+          }
+          seen.add(`${x},${y}`);
           placedItems.push({ id: uid(), type: String(decorId), decorId: String(decorId), x, y, rotation: 0 });
         }
       } else {
@@ -15783,115 +15917,173 @@
         id: 'spring',
         name: 'Spring',
         emoji: '🌸',
-        tileA: 0x8cc96d, tileB: 0x7ab85c, hillA: 0x99d479, hillB: 0x86c268,
-        rim: 0x5c9449, soil: 0x6b4e38,
-        cliffTop: 0x929b91, cliffMid: 0x727c73, cliffDeep: 0x515b54, stone: 0x9ba29a,
-        water: 0x52bcc8, foam: 0xeafafc,
-        desc: 'Fresh spring meadow, pastel cherry blossoms & wildflowers'
+        // Deepened rich emerald & mossy spring contrast (not washed out!)
+        tileA: 0x62a846, tileB: 0x4f913d, hillA: 0x6fb34f, hillB: 0x599b42,
+        rim: 0x3b7232, soil: 0x6b472f,
+        cliffTop: 0x7c827a, cliffMid: 0x5b635c, cliffDeep: 0x3c4340, stone: 0x959a92,
+        water: 0x3da8bc, foam: 0xedfbfd,
+        desc: 'Lush mossy spring meadow, blossoms & crisp morning shadows'
       },
       {
         id: 'summer',
         name: 'Summer',
         emoji: '☀️',
-        tileA: 0x6eb352, tileB: 0x5da144, hillA: 0x7ec060, hillB: 0x69ae4f,
-        rim: 0x467e38, soil: 0x724f35,
-        cliffTop: 0x9e7454, cliffMid: 0x7a543c, cliffDeep: 0x573a28, stone: 0x999186,
-        water: 0x42a8d6, foam: 0xe8f9ff,
-        desc: 'Sun-drenched emerald hills, lush pines & golden blooms'
+        tileA: 0x5aa13f, tileB: 0x448432, hillA: 0x68af4a, hillB: 0x52963d,
+        rim: 0x356b2b, soil: 0x744b2e,
+        cliffTop: 0x916c52, cliffMid: 0x6f4e3a, cliffDeep: 0x4a3225, stone: 0x978f84,
+        water: 0x3298c8, foam: 0xeafaff,
+        desc: 'Sun-drenched emerald hills, warm cliffs & sparkling stream'
       },
       {
         id: 'autumn',
         name: 'Autumn',
         emoji: '🍁',
-        tileA: 0xa6a852, tileB: 0x929443, hillA: 0xb4b158, hillB: 0x9f9b49,
-        rim: 0x767339, soil: 0x6b4832,
-        cliffTop: 0x8c654d, cliffMid: 0x694a38, cliffDeep: 0x493226, stone: 0x8d867e,
-        water: 0x59a2b2, foam: 0xe6f7fa,
-        desc: 'Golden meadow, crimson maples & scattered fallen leaves'
+        tileA: 0x9b9542, tileB: 0x827e35, hillA: 0xa8a048, hillB: 0x8e883b,
+        rim: 0x65612a, soil: 0x6a432b,
+        cliffTop: 0x82604b, cliffMid: 0x604535, cliffDeep: 0x3f2c22, stone: 0x8c857c,
+        water: 0x468ea0, foam: 0xe8f6fa,
+        desc: 'Golden meadow, fiery maples & scattered autumn leaves'
       },
       {
         id: 'winter',
         name: 'Winter',
         emoji: '❄️',
-        tileA: 0xedf4fb, tileB: 0xdde8f4, hillA: 0xf7fbff, hillB: 0xe6f0fa,
-        rim: 0xc2d5e8, soil: 0x606b7a,
-        cliffTop: 0x798798, cliffMid: 0x596677, cliffDeep: 0x3b4554, stone: 0x95a4b5,
-        water: 0x7fc4e0, foam: 0xf6fbff,
-        desc: 'Snow-blanketed terraces, icicles, snowman & falling snow'
+        tileA: 0xeaf2fb, tileB: 0xd4e2f2, hillA: 0xf4f9ff, hillB: 0xdfeaf7,
+        rim: 0xb2c9e2, soil: 0x596270,
+        cliffTop: 0x738194, cliffMid: 0x526072, cliffDeep: 0x333e4d, stone: 0x95a3b4,
+        water: 0x64b0cf, foam: 0xf6fbff,
+        desc: 'Snow-blanketed terraces, bare deciduous limbs, frosted pines & icicles'
       }
     ];
 
     const ISLAND_DECOR = [
-      { id: 'cozy-cottage',   name: 'Cozy Cottage',   cost: 100, desc: 'Timber cottage with pitched tiled roof, chimney smoke & glowing windows' },
-      { id: 'lantern-stone',  name: 'Stone Lantern',  cost: 15,  desc: 'Carved stone tōrō lantern that glows warmly at dusk & night' },
-      { id: 'sakura-tree',    name: 'Cherry Tree',    cost: 20,  desc: 'Faceted spring cherry blossom tree in full pink bloom' },
-      { id: 'pine-tree',      name: 'Alpine Pine',    cost: 15,  desc: 'Three-tiered low-poly evergreen pine tree' },
-      { id: 'maple-bonsai',   name: 'Autumn Maple',   cost: 25,  desc: 'Sculpted low-poly autumn maple with crimson & gold foliage' },
-      { id: 'flower-patch',   name: 'Flower Patch',   cost: 10,  desc: 'Stone-bordered garden patch with low-poly blooms & greens' },
-      { id: 'wooden-bridge',  name: 'Wooden Bridge',  cost: 30,  desc: 'Arched timber footbridge with posts and side rails' },
-      { id: 'koi-pond',       name: 'Koi Pond',       cost: 40,  desc: 'Stone-rimmed turquoise pond with lily pads, lotus & koi' },
-      { id: 'windmill',       name: 'Windmill',       cost: 75,  desc: 'Low-poly timber windmill with gently turning sails' },
-      { id: 'wooden-bench',   name: 'Cedar Bench',    cost: 20,  desc: 'Warm low-poly cedar garden bench' },
-      { id: 'campfire-glow',  name: 'Cozy Campfire',  cost: 30,  desc: 'Stone hearth with glowing embers & flickering firelight' },
-      { id: 'tea-pavilion',   name: 'Pagoda Pavilion',cost: 65,  desc: 'Tiered crimson-eave pagoda with warm glowing interior' }
+      // Core Cozy Collection (Year-Round; trees strictly keep their own species across all 4 seasons!)
+      { id: 'lantern-stone',   name: 'Stone Lantern',     cost: 15, season: 'core',   desc: 'Carved stone tōrō lantern that glows warmly at dusk & night' },
+      { id: 'sakura-tree',     name: 'Cherry Tree',       cost: 20, season: 'core',   species: 'cherry', foliage: 'deciduous', desc: 'Cherry tree: pink blossoms in spring, green summer, gold autumn, bare branches in winter' },
+      { id: 'maple-bonsai',    name: 'Japanese Maple',    cost: 25, season: 'core',   species: 'maple',  foliage: 'deciduous', desc: 'Japanese maple: fresh spring leaves, jade summer, fiery autumn crimson, bare frosted boughs in winter' },
+      { id: 'oak-tree',        name: 'Meadow Oak',        cost: 20, season: 'core',   species: 'oak',    foliage: 'deciduous', desc: 'Sturdy meadow oak: lush green canopy, golden autumn & bare winter branches' },
+      { id: 'pine-tree',       name: 'Alpine Pine',       cost: 15, season: 'core',   species: 'pine',   foliage: 'evergreen', desc: 'Evergreen conifer pine year-round, dusted with cozy snow in winter' },
+      { id: 'flower-patch',    name: 'Garden Plot',       cost: 10, season: 'core',   desc: 'Stone-bordered raised bed with cabbages & wildflowers' },
+      { id: 'koi-pond',        name: 'Koi Pond',          cost: 40, season: 'core',   desc: 'Mossy stone-rimmed turquoise pond with lily pads, lotus & koi' },
+      { id: 'wooden-bench',    name: 'Reading Bench',     cost: 20, season: 'core',   desc: 'Warm cedar bench with plush mustard cushion & open book' },
+      { id: 'tea-table',       name: 'Tea Table & Books', cost: 25, season: 'core',   desc: 'Low oak tea table on woven mat with teapot, cups, books & floor cushions' },
+      { id: 'timber-fence',    name: 'Fence & Crates',    cost: 10, season: 'core',   desc: 'Rustic split-rail timber fence with stacked cozy wooden crates' },
+      { id: 'watermill-prop',  name: 'Waterwheel Mill',   cost: 55, season: 'core',   desc: 'Stone & cedar mill with a gently spinning wooden paddle wheel' },
+      { id: 'windmill',        name: 'Timber Windmill',   cost: 75, season: 'core',   desc: 'Cozy plaster windmill with glowing window & turning sails' },
+      { id: 'tea-pavilion',    name: 'Pagoda Pavilion',   cost: 65, season: 'core',   desc: 'Three-tiered crimson & slate pagoda with warm glowing interior' },
+      { id: 'campfire-glow',   name: 'Cozy Campfire',     cost: 30, season: 'core',   desc: 'Stone hearth with glowing embers & warm evening firelight' },
+      // Spring Collection
+      { id: 'blossom-planter', name: 'Blossom Planter',   cost: 15, season: 'spring', desc: 'Cedar planter box overflowing with cherry blossoms & spring tulips' },
+      { id: 'picnic-blanket',  name: 'Picnic Blanket',    cost: 20, season: 'spring', desc: 'Gingham quilt spread out with wicker basket, teapot & berries' },
+      { id: 'pastel-bunting',  name: 'Pastel Bunting',    cost: 25, season: 'spring', desc: 'Twin timber poles strung with cheerful pastel pennants' },
+      // Summer Collection
+      { id: 'cozy-hammock',    name: 'Woven Hammock',     cost: 30, season: 'summer', desc: 'Curved oak stand hammock with striped teal sling & pillow' },
+      { id: 'string-lights',   name: 'String Lights',     cost: 25, season: 'summer', desc: 'Twin wooden poles draped with glowing warm Edison festoon bulbs' },
+      { id: 'shade-parasol',   name: 'Shade Parasol',     cost: 25, season: 'summer', desc: 'Scalloped cream & sage umbrella with side stool & summer drink' },
+      { id: 'potted-ferns',    name: 'Potted Ferns',      cost: 15, season: 'summer', desc: 'Cluster of terracotta & glazed ceramic pots with lush fern fronds' },
+      // Autumn Collection
+      { id: 'pumpkin-stack',   name: 'Pumpkin Stack',     cost: 15, season: 'autumn', desc: 'Harvest cluster of orange, cream & sage pumpkins on fallen leaves' },
+      { id: 'firewood-pile',   name: 'Firewood Shed',     cost: 20, season: 'autumn', desc: 'Covered timber rack stacked neatly with split birch & oak logs' },
+      { id: 'hay-bales',       name: 'Golden Hay Bales',  cost: 15, season: 'autumn', desc: 'Twine-bound golden straw bales for warm autumn meadow corners' },
+      // Winter Collection
+      { id: 'frost-fir',       name: 'Snowy Spruce',      cost: 20, season: 'winter', species: 'fir', foliage: 'evergreen', desc: 'Slender evergreen spruce year-round, heavily snow-dusted in winter' },
+      { id: 'warm-brazier',    name: 'Warm Brazier',      cost: 30, season: 'winter', desc: 'Wrought-iron firepit bowl with glowing red-gold embers & warmth' },
+      { id: 'fairy-lights',    name: 'Fairy Light Arch',  cost: 30, season: 'winter', desc: 'Snow-kissed evergreen arch twinkling with warm golden fairy bulbs' },
+      { id: 'mug-stall',       name: 'Hot Cocoa Stall',   cost: 45, season: 'winter', desc: 'Cozy striped-awning wooden stall with warm counter glow & steaming mugs' }
     ];
 
     const ISLAND_LEGACY_DECOR = [
-      { id: 'torii-gate',     name: 'Vermilion Torii', cost: 40, desc: 'Classic shrine archway' },
-      { id: 'shrine-bell',    name: 'Wind Chime Arch', cost: 50, desc: 'Timber arch with brass bell' },
-      { id: 'stargazer-deck', name: 'Brass Telescope', cost: 60, desc: 'Cedar deck with brass telescope' }
+      { id: 'cozy-cottage',   name: 'Extra Cottage',   cost: 100, season: 'core', desc: 'Legacy cottage prop (main house is now permanent on the island)' },
+      { id: 'wooden-bridge',  name: 'Extra Bridge',    cost: 30,  season: 'core', desc: 'Legacy footbridge prop (main river bridge is now permanent)' },
+      { id: 'torii-gate',     name: 'Vermilion Torii', cost: 40,  season: 'core', desc: 'Classic shrine archway' },
+      { id: 'shrine-bell',    name: 'Wind Chime Arch', cost: 50,  season: 'core', desc: 'Timber arch with brass bell' },
+      { id: 'stargazer-deck', name: 'Brass Telescope', cost: 60,  season: 'core', desc: 'Cedar deck with brass telescope' }
     ];
 
     const ISLAND_BASE_GLB = {
-      spring: 'island-base-mossy.glb',
-      summer: 'island-base-summer.glb',
-      autumn: 'island-base-autumn.glb',
-      winter: 'island-base-winter.glb'
+      spring: 'island-base-spring-v2.glb',
+      summer: 'island-base-summer-v2.glb',
+      autumn: 'island-base-autumn-v2.glb',
+      winter: 'island-base-winter-v2.glb'
+    };
+
+    // Species-locked 4-season tree .glb mapping:
+    // Deciduous trees (cherry, maple, oak) ALWAYS keep their species and shed to bare branches in winter;
+    // Evergreen conifers (pine, fir) ALWAYS remain conifers year-round!
+    const ISLAND_SEASONAL_PROP_GLB = {
+      'sakura-tree':  { spring: 'prop-cherry-spring.glb', summer: 'prop-cherry-summer.glb', autumn: 'prop-cherry-autumn.glb', winter: 'prop-cherry-winter-bare.glb' },
+      'maple-bonsai': { spring: 'prop-maple-spring.glb',  summer: 'prop-maple-summer.glb',  autumn: 'prop-maple-autumn.glb',  winter: 'prop-maple-winter-bare.glb' },
+      'oak-tree':     { spring: 'prop-oak-spring.glb',    summer: 'prop-oak-summer.glb',    autumn: 'prop-oak-autumn.glb',    winter: 'prop-oak-winter-bare.glb' },
+      'pine-tree':    { spring: 'prop-pine-spring.glb',   summer: 'prop-pine-summer.glb',   autumn: 'prop-pine-autumn.glb',   winter: 'prop-pine-winter.glb' },
+      'frost-fir':    { spring: 'prop-fir-spring.glb',    summer: 'prop-fir-summer.glb',    autumn: 'prop-fir-autumn.glb',    winter: 'prop-fir-winter.glb' }
     };
 
     const ISLAND_PROP_GLB = {
-      'cozy-cottage':  'prop-cottage.glb',
-      'lantern-stone': 'prop-stone-lantern.glb',
-      'sakura-tree':   'prop-cherry-tree.glb',
-      'pine-tree':     'prop-pine-tree.glb',
-      'maple-bonsai':  'prop-autumn-maple.glb',
-      'flower-patch':  'prop-flower-patch.glb',
-      'wooden-bridge': 'prop-wooden-bridge.glb',
-      'koi-pond':      'prop-koi-pond.glb',
-      'windmill':      'prop-windmill.glb',
-      'wooden-bench':  'prop-wooden-bench.glb',
-      'campfire-glow': 'prop-campfire.glb',
-      'tea-pavilion':  'prop-tea-pavilion.glb'
+      'cozy-cottage':    'prop-cottage.glb',
+      'lantern-stone':   'prop-stone-lantern.glb',
+      'sakura-tree':     'prop-cherry-spring.glb',
+      'pine-tree':       'prop-pine-spring.glb',
+      'maple-bonsai':    'prop-maple-autumn.glb',
+      'oak-tree':        'prop-oak-summer.glb',
+      'frost-fir':       'prop-fir-winter.glb',
+      'flower-patch':    'prop-flower-patch.glb',
+      'wooden-bridge':   'prop-wooden-bridge.glb',
+      'koi-pond':        'prop-koi-pond.glb',
+      'watermill-prop':  'prop-watermill.glb',
+      'windmill':        'prop-windmill.glb',
+      'wooden-bench':    'prop-wooden-bench.glb',
+      'tea-table':       'prop-tea-table.glb',
+      'timber-fence':    'prop-timber-fence.glb',
+      'campfire-glow':   'prop-campfire.glb',
+      'tea-pavilion':    'prop-tea-pavilion.glb',
+      'blossom-planter': 'prop-blossom-planter.glb',
+      'picnic-blanket':  'prop-picnic-blanket.glb',
+      'pastel-bunting':  'prop-pastel-bunting.glb',
+      'cozy-hammock':    'prop-cozy-hammock.glb',
+      'string-lights':   'prop-string-lights.glb',
+      'shade-parasol':   'prop-shade-parasol.glb',
+      'potted-ferns':    'prop-potted-ferns.glb',
+      'pumpkin-stack':   'prop-pumpkin-stack.glb',
+      'firewood-pile':   'prop-firewood-pile.glb',
+      'hay-bales':       'prop-hay-bales.glb',
+      'warm-brazier':    'prop-warm-brazier.glb',
+      'fairy-lights':    'prop-fairy-lights.glb',
+      'mug-stall':       'prop-mug-stall.glb'
     };
 
     const ISLAND_LIGHTING_PRESETS = {
+      // Deepened morning/spring contrast: lower ambient fill, mossy shadow ground, crisp golden sun key
       morning: {
-        ambColor: 0xffe6cc, ambInt: 0.66,
-        hemiSky: 0xfff0d8, hemiGnd: 0x73816a, hemiInt: 0.56,
-        dirColor: 0xffc985, dirInt: 1.38, dirPos: [14.0, 11.0, 7.5],
-        lanternInt: 0.35, emissiveInt: 0.28, windowEmissive: 0.22,
+        ambColor: 0xffdfbe, ambInt: 0.36,
+        hemiSky: 0xffe9cf, hemiGnd: 0x384b3a, hemiInt: 0.42,
+        dirColor: 0xffcc88, dirInt: 1.62, dirPos: [15.5, 11.5, 8.5],
+        exposure: 1.00,
+        lanternInt: 0.42, emissiveInt: 0.34, windowEmissive: 0.28,
         starsOp: 0.0, fireflyOp: 0.0
       },
       daytime: {
-        ambColor: 0xf0f6ff, ambInt: 0.68,
-        hemiSky: 0xedf6ff, hemiGnd: 0x728364, hemiInt: 0.60,
-        dirColor: 0xfffaf0, dirInt: 1.42, dirPos: [10.5, 18.0, 9.5],
-        lanternInt: 0.0, emissiveInt: 0.08, windowEmissive: 0.05,
+        ambColor: 0xeef5ff, ambInt: 0.50,
+        hemiSky: 0xe8f3ff, hemiGnd: 0x4d6048, hemiInt: 0.50,
+        dirColor: 0xfff8ec, dirInt: 1.54, dirPos: [11.5, 17.5, 9.5],
+        exposure: 1.04,
+        lanternInt: 0.0, emissiveInt: 0.08, windowEmissive: 0.06,
         starsOp: 0.0, fireflyOp: 0.0
       },
       evening: {
-        ambColor: 0xd98f88, ambInt: 0.56,
-        hemiSky: 0xffa66b, hemiGnd: 0x4c324a, hemiInt: 0.54,
-        dirColor: 0xff7b36, dirInt: 1.38, dirPos: [-13.5, 8.2, 10.5],
-        lanternInt: 1.65, emissiveInt: 1.15, windowEmissive: 1.25,
-        starsOp: 0.18, fireflyOp: 0.72
+        ambColor: 0xd98f88, ambInt: 0.48,
+        hemiSky: 0xffa466, hemiGnd: 0x3e263d, hemiInt: 0.48,
+        dirColor: 0xff7b36, dirInt: 1.48, dirPos: [-13.5, 8.4, 10.5],
+        exposure: 1.05,
+        lanternInt: 1.75, emissiveInt: 1.25, windowEmissive: 1.35,
+        starsOp: 0.20, fireflyOp: 0.78
       },
       night: {
-        ambColor: 0x4c6298, ambInt: 0.52,
-        hemiSky: 0x3f5899, hemiGnd: 0x1a2038, hemiInt: 0.48,
-        dirColor: 0xa4c2ff, dirInt: 0.80, dirPos: [-9.0, 15.5, -7.5],
-        lanternInt: 2.55, emissiveInt: 1.75, windowEmissive: 2.1,
-        starsOp: 0.92, fireflyOp: 0.95
+        ambColor: 0x475e96, ambInt: 0.46,
+        hemiSky: 0x3a5496, hemiGnd: 0x161c33, hemiInt: 0.44,
+        dirColor: 0xa4c2ff, dirInt: 0.84, dirPos: [-9.0, 15.5, -7.5],
+        exposure: 1.02,
+        lanternInt: 2.65, emissiveInt: 1.85, windowEmissive: 2.15,
+        starsOp: 0.94, fireflyOp: 0.95
       }
     };
 
@@ -15899,6 +16091,7 @@
       editorOpen: false,
       modalOpen: false,
       selectedPlacedId: null,
+      shopSeasonFilter: 'all', // 'all' | 'core' | 'spring' | 'summer' | 'autumn' | 'winter'
       dragging: null // { mode: 'new'|'move', type, placedId?, rotation, hoverX, hoverY, valid }
     };
 
@@ -16095,11 +16288,11 @@
 
         if (!isGhost && ctx && lanternMeshes.length) {
           if (opts.isBase) {
-            // Two built-in path lanterns on the Blender island base
-            const spots = [this._tileToWorld(4.2, 5.4), this._tileToWorld(6.4, 5.2)];
+            // Built-in path lanterns + permanent cozy cottage porch light on the Blender island base
+            const spots = [this._tileToWorld(4.2, 5.4), this._tileToWorld(6.4, 5.2), this._tileToWorld(1.6, 3.0)];
             for (const sp of spots) {
-              const pl = new THREE.PointLight(0xffb95c, 0, 4.2, 1.8);
-              pl.position.set(sp.wx, 0.50, sp.wz);
+              const pl = new THREE.PointLight(0xffb95c, 0, 4.6, 1.7);
+              pl.position.set(sp.wx, 0.56, sp.wz);
               pl.userData = { ownerTag };
               clone.add(pl);
               ctx.lanternLights.push(pl);
@@ -16135,8 +16328,21 @@
         this._glbStatus = { source: 'procedural', loaded: 0, failed: 0, baseUrl: '' };
       },
 
+      resolvePropGlb(type, season = null) {
+        const s = ['spring', 'summer', 'autumn', 'winter'].includes(season)
+          ? season
+          : (State.data.island?.baseStyle || State.data.island?.baseId || getCurrentCalendarSeason());
+        const seasonalMap = ISLAND_SEASONAL_PROP_GLB[type];
+        if (seasonalMap && seasonalMap[s]) return seasonalMap[s];
+        return ISLAND_PROP_GLB[type] || null;
+      },
+
       _preloadEditorProps() {
-        Object.values(ISLAND_PROP_GLB).forEach(fname => this._loadGlbAsset(fname));
+        const s = State.data.island?.baseStyle || State.data.island?.baseId || getCurrentCalendarSeason();
+        ISLAND_DECOR.forEach(item => {
+          const fname = this.resolvePropGlb(item.id, s);
+          if (fname) this._loadGlbAsset(fname);
+        });
       },
 
       getBase(baseId) {
@@ -16183,41 +16389,35 @@
         return list.find(p => p.id === id) || null;
       },
 
-      /* --- 12x12 Multi-Tiered Terrain Map (heights, water stream, steps, landmarks) --- */
+      /* --- 12x12 Multi-Tiered Terrain Map (Permanent House, Bridge, River & Steps Locked; All Else Editable!) --- */
       _getTileMeta(gx, gy) {
         // Upper hill terrace (back-center crest)
         const isHill = (gx >= 3 && gx <= 7 && gy >= 0 && gy <= 3)
           || (gx === 2 && (gy === 1 || gy === 2))
           || (gx === 8 && gy === 1);
 
-        // Winding stream & waterfall exit at front-left edge (gx=2, gy=11)
-        const streamSet = new Set([
-          '7,3', '7,4', '6,4', '6,5', '6,6', '5,6', '5,7',
-          '4,7', '4,8', '3,8', '3,9', '2,9', '2,10', '2,11'
-        ]);
         const k = `${gx},${gy}`;
-        const isWater = streamSet.has(k);
+        const isWater = ISLAND_STREAM_TILE_SET.has(k);
 
-        // Built-in scenic features (reserved so user props never clip into them)
+        // Permanent locked fixtures: House (Cozy Cottage), Arched Bridge, Winding River, Hill Steps, Chamfered Corners
+        const isHouse = (gx >= 1 && gx <= 2 && gy >= 2 && gy <= 3);
         const isSteps = (gx === 5 && gy === 3) || (gx === 5 && gy === 4);
-        const isWatermill = (gx === 8 && gy === 3);
         const isBridge = (gx === 5 && gy === 7) || (gx === 6 && gy === 6);
-        const isPond = (gx >= 9 && gx <= 10 && gy >= 6 && gy <= 7);
-        const isGarden = (gx >= 1 && gx <= 2 && gy >= 6 && gy <= 7);
-        const isHeroTree = ['3,0', '4,0', '6,0', '7,1', '0,3', '10,2'].includes(k);
+        const isCornerCut = (gx === 0 && gy === 0) || (gx === 11 && gy === 0) || (gx === 0 && gy === 11) || (gx === 11 && gy === 11);
 
-        // Winding cobblestone path (buildable visually, flat stones)
+        // Winding cobblestone path (flat buildable stepping stones)
         const pathSet = new Set([
           '5,5', '4,5', '3,5', '3,6', '4,6',
           '6,7', '7,7', '8,7', '7,6', '8,6', '5,2', '5,1'
         ]);
-        const isPath = pathSet.has(k) && !isWater && !isSteps;
+        const isPath = pathSet.has(k) && !isWater && !isSteps && !isHouse;
 
-        const tier = (isHill && !isWater && !(gx === 5 && gy === 3)) ? 1 : 0;
+        const tier = (isHill && !isWater && !isHouse && !(gx === 5 && gy === 3)) ? 1 : 0;
         const topY = isWater ? -0.08 : (isSteps && gy === 3 ? 0.36 : (tier === 1 ? this.HILL_Y : 0.0));
-        const blocked = isWater || isSteps || isWatermill || isBridge || isPond || isGarden || isHeroTree;
+        const lockedPermanent = isHouse || isBridge || isWater || isSteps || isCornerCut;
+        const blocked = lockedPermanent;
 
-        return { gx, gy, tier, topY, isHill, isWater, isSteps, isWatermill, isBridge, isPond, isGarden, isHeroTree, isPath, blocked };
+        return { gx, gy, tier, topY, isHill, isWater, isHouse, isSteps, isBridge, isCornerCut, isPath, lockedPermanent, blocked };
       },
 
       isTileBuildable(x, y, ignorePlacedId = null) {
@@ -16512,6 +16712,109 @@
               <line x1="0" y1="2" x2="-6" y2="-12" stroke="#473c38" stroke-width="2"/><line x1="0" y1="2" x2="6" y2="-12" stroke="#473c38" stroke-width="2"/>
               <g transform="translate(0,-15) rotate(-26)"><rect x="-10" y="-3" width="22" height="6" rx="2.5" fill="#d9ab5b"/></g>
             </g>`;
+          case 'oak-tree':
+            return `<g transform="translate(0,-4)">
+              <rect x="-3" y="-6" width="6" height="12" rx="1.5" fill="#5e4028"/>
+              <circle cx="-8" cy="-20" r="10" fill="#3a7d38"/><circle cx="8" cy="-20" r="10" fill="#4f9946"/><circle cx="0" cy="-28" r="12" fill="#6ab552"/>
+            </g>`;
+          case 'frost-fir':
+            return `<g transform="translate(0,-3)">
+              <rect x="-2" y="-3" width="4" height="10" fill="#5a3c28"/>
+              <polygon points="-11,-2 0,-18 11,-2" fill="#2c5e58"/>
+              <polygon points="-9,-11 0,-26 9,-11" fill="#3d786f"/>
+              <polygon points="-7,-19 0,-34 7,-19" fill="#eef6ff"/>
+            </g>`;
+          case 'tea-table':
+            return `<g transform="translate(0,-1)">
+              <ellipse cx="0" cy="4" rx="17" ry="7" fill="#d5bc88"/>
+              <rect x="-11" y="-6" width="22" height="5" rx="1.5" fill="#8f5b34"/>
+              <circle cx="-3" cy="-10" r="4.5" fill="#4f8e99"/><rect x="4" y="-10" width="7" height="4" rx="1" fill="#b5443c"/>
+            </g>`;
+          case 'timber-fence':
+            return `<g transform="translate(0,-2)">
+              <rect x="-16" y="-14" width="3.5" height="19" fill="#704628"/><rect x="0" y="-14" width="3.5" height="19" fill="#704628"/><rect x="13" y="-14" width="3.5" height="19" fill="#704628"/>
+              <rect x="-17" y="-10" width="34" height="3" fill="#9c663d"/><rect x="-17" y="-3" width="34" height="3" fill="#9c663d"/>
+              <rect x="-9" y="-2" width="11" height="9" rx="1.2" fill="#b87e4b" stroke="#6b4223" stroke-width="1"/>
+            </g>`;
+          case 'watermill-prop':
+            return `<g transform="translate(0,-3)">
+              <rect x="-5" y="-14" width="18" height="18" rx="1.5" fill="#959088"/>
+              <polygon points="-8,-14 4,-25 16,-14" fill="#8a522e"/>
+              <circle cx="-9" cy="-4" r="9" fill="none" stroke="#6d4224" stroke-width="3"/>
+              <line x1="-18" y1="-4" x2="0" y2="-4" stroke="#8c5832" stroke-width="2"/><line x1="-9" y1="-13" x2="-9" y2="5" stroke="#8c5832" stroke-width="2"/>
+            </g>`;
+          case 'blossom-planter':
+            return `<g transform="translate(0,-1)">
+              <rect x="-15" y="-5" width="30" height="11" rx="2" fill="#8f5b34"/>
+              <circle cx="-9" cy="-9" r="5.5" fill="#f7a8c0"/><circle cx="0" cy="-11" r="6" fill="#ffe178"/><circle cx="9" cy="-9" r="5.5" fill="#cfabfa"/>
+            </g>`;
+          case 'picnic-blanket':
+            return `<g transform="translate(0,1)">
+              <polygon points="-18,0 0,-9 18,0 0,9" fill="#f7eee2"/><polygon points="-9,-4.5 0,-9 9,-4.5 0,0" fill="#e67e92"/><polygon points="-9,4.5 0,0 9,4.5 0,9" fill="#e67e92"/>
+              <rect x="-8" y="-12" width="11" height="8" rx="1.5" fill="#b87c3e"/>
+            </g>`;
+          case 'pastel-bunting':
+            return `<g transform="translate(0,-3)">
+              <rect x="-16" y="-24" width="2.8" height="29" fill="#704628"/><rect x="13.2" y="-24" width="2.8" height="29" fill="#704628"/>
+              <path d="M-15 -21 Q0 -11 15 -21" fill="none" stroke="#9e8c76" stroke-width="1.6"/>
+              <polygon points="-11,-19 -6,-17 -9,-11" fill="#f58aa8"/><polygon points="-3,-16 3,-16 0,-9" fill="#ffe066"/><polygon points="6,-17 11,-19 9,-11" fill="#6ad1b4"/>
+            </g>`;
+          case 'cozy-hammock':
+            return `<g transform="translate(0,-2)">
+              <line x1="-15" y1="6" x2="-18" y2="-12" stroke="#6b4225" stroke-width="3"/><line x1="15" y1="6" x2="18" y2="-12" stroke="#6b4225" stroke-width="3"/>
+              <path d="M-17 -10 Q0 4 17 -10 L15 -4 Q0 9 -15 -4 Z" fill="#4fa698"/>
+              <circle cx="-10" cy="-6" r="3.5" fill="#f28468"/>
+            </g>`;
+          case 'string-lights':
+            return `<g transform="translate(0,-3)">
+              <rect x="-16" y="-24" width="2.8" height="29" fill="#664024"/><rect x="13.2" y="-24" width="2.8" height="29" fill="#664024"/>
+              <path d="M-15 -22 Q0 -11 15 -22" fill="none" stroke="#3c3734" stroke-width="1.6"/>
+              <circle cx="-9" cy="-18" r="2.8" fill="#ffe999"/><circle cx="0" cy="-15" r="3" fill="#ffe999"/><circle cx="9" cy="-18" r="2.8" fill="#ffe999"/>
+            </g>`;
+          case 'shade-parasol':
+            return `<g transform="translate(0,-3)">
+              <rect x="-1.5" y="-14" width="3" height="22" fill="#7c4e2b"/>
+              <path d="M-18 -12 Q0 -28 18 -12 Z" fill="#fff6e6" stroke="#5b946c" stroke-width="2"/>
+            </g>`;
+          case 'potted-ferns':
+            return `<g transform="translate(0,-2)">
+              <polygon points="-7,6 7,6 9,-4 -9,-4" fill="#c76440"/>
+              <circle cx="-7" cy="-9" r="6" fill="#3a7d44"/><circle cx="7" cy="-9" r="6" fill="#4c9950"/><circle cx="0" cy="-14" r="7" fill="#65b85d"/>
+            </g>`;
+          case 'pumpkin-stack':
+            return `<g transform="translate(0,0)">
+              <ellipse cx="-6" cy="1" rx="8" ry="6" fill="#e66e24"/><ellipse cx="7" cy="2" rx="6.5" ry="5" fill="#f2e6d5"/>
+              <ellipse cx="-4" cy="-6" rx="5.5" ry="4.2" fill="#f79634"/><rect x="-5" y="-12" width="2.2" height="3.5" fill="#4d6334"/>
+            </g>`;
+          case 'firewood-pile':
+            return `<g transform="translate(0,-2)">
+              <rect x="-14" y="-12" width="28" height="17" fill="#6b4122"/><polygon points="-17,-12 0,-21 17,-12" fill="#8f512c"/>
+              <circle cx="-7" cy="0" r="3.4" fill="#d8b484"/><circle cx="0" cy="0" r="3.4" fill="#cfa674"/><circle cx="7" cy="0" r="3.4" fill="#d8b484"/>
+              <circle cx="-3.5" cy="-6" r="3.2" fill="#cfa674"/><circle cx="3.5" cy="-6" r="3.2" fill="#d8b484"/>
+            </g>`;
+          case 'hay-bales':
+            return `<g transform="translate(0,-1)">
+              <rect x="-15" y="-4" width="17" height="11" rx="2" fill="#e0b64a"/><rect x="1" y="-3" width="13" height="10" rx="2" fill="#cca03c"/>
+              <rect x="-8" y="-13" width="16" height="10" rx="2" fill="#f0c95e"/>
+            </g>`;
+          case 'warm-brazier':
+            return `<g transform="translate(0,-2)">
+              <polygon points="-11,-5 11,-5 7,4 -7,4" fill="#3a3d45"/>
+              <path d="M0 -18 C6 -11 7 -6 0 -3 C-7 -6 -6 -11 0 -18 Z" fill="#ff7a24"/>
+              <path d="M0 -13 C3 -9 3 -6 0 -4 C-3 -6 -3 -9 0 -13 Z" fill="#ffe066"/>
+            </g>`;
+          case 'fairy-lights':
+            return `<g transform="translate(0,-3)">
+              <path d="M-15 6 L-15 -14 Q0 -30 15 -14 L15 6" fill="none" stroke="#2d6b52" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="-11" cy="-14" r="2.4" fill="#fff0a6"/><circle cx="0" cy="-22" r="2.6" fill="#fff0a6"/><circle cx="11" cy="-14" r="2.4" fill="#fff0a6"/>
+            </g>`;
+          case 'mug-stall':
+            return `<g transform="translate(0,-3)">
+              <rect x="-15" y="-4" width="30" height="12" rx="1.5" fill="#7d4d2a"/>
+              <rect x="-12" y="-14" width="24" height="10" fill="#ffe296"/>
+              <polygon points="-18,-13 18,-13 15,-23 -15,-23" fill="#c93e3e"/>
+              <rect x="-15" y="-24" width="30" height="3.5" rx="1.5" fill="#f2f8ff"/>
+            </g>`;
           default:
             return '';
         }
@@ -16523,8 +16826,8 @@
         return { wx: (x - offset) * this.TILE_SPACING, wz: (y - offset) * this.TILE_SPACING };
       },
 
-      /* --- LOW-POLY 3D PROP BUILDER (for Placed Items + Live 3D Drag Ghost) --- */
-      _buildDecorMesh3D(THREE, decorId, collectors = null, ghostMode = false) {
+      /* --- LOW-POLY 3D PROP BUILDER (Species-Locked Seasonal Fallbacks + Live 3D Drag Ghost) --- */
+      _buildDecorMesh3D(THREE, decorId, collectors = null, ghostMode = false, season = 'spring') {
         const g = new THREE.Group();
         const mkMat = (hex, rough = 0.82, metal = 0.04, extra = {}) => {
           if (ghostMode) {
@@ -16622,28 +16925,54 @@
             }
             break;
           }
-          case 'sakura-tree': {
-            const bark = mkMat(0x5e433d, 0.92);
-            add(new THREE.CylinderGeometry(0.06, 0.12, 0.64, 6), bark, 0, 0.31, 0, 0, 0, -0.05);
-            add(new THREE.DodecahedronGeometry(0.33, 0), mkMat(0xefaec0, 0.8), -0.16, 0.74, -0.05);
-            add(new THREE.DodecahedronGeometry(0.35, 0), mkMat(0xf8c9d6, 0.8), 0.16, 0.80, 0.08);
-            add(new THREE.DodecahedronGeometry(0.29, 0), mkMat(0xfce1ea, 0.8), 0.0, 0.98, 0.0);
+          case 'sakura-tree':
+          case 'maple-bonsai':
+          case 'oak-tree': {
+            // Deciduous species keep their own trunk & branch silhouette year-round; bare branches in winter!
+            const barkHex = decorId === 'sakura-tree' ? 0x52342c : (decorId === 'maple-bonsai' ? 0x5a3b2a : 0x543a25);
+            const bark = mkMat(barkHex, 0.92);
+            const lean = decorId === 'maple-bonsai' ? 0.08 : (decorId === 'sakura-tree' ? -0.05 : 0);
+            add(new THREE.CylinderGeometry(0.06, 0.12, 0.62, 6), bark, 0, 0.30, 0, 0, 0, lean);
+            add(new THREE.CylinderGeometry(0.02, 0.048, 0.42, 5), bark, -0.15, 0.64, 0.05, 0.18, 0, 0.68);
+            add(new THREE.CylinderGeometry(0.02, 0.048, 0.42, 5), bark,  0.16, 0.66, -0.04, -0.15, 0, -0.66);
+            add(new THREE.CylinderGeometry(0.018, 0.04, 0.38, 5), bark,  0.02, 0.72, 0.12, 0.55, 0, 0.12);
+            if (season === 'winter') {
+              // BARE winter deciduous branches with subtle frost dusting — NEVER swapped to a pine!
+              const frost = mkMat(0xeaf4ff, 0.86);
+              add(new THREE.CylinderGeometry(0.012, 0.024, 0.34, 4), frost, -0.15, 0.67, 0.05, 0.18, 0, 0.68);
+              add(new THREE.CylinderGeometry(0.012, 0.024, 0.34, 4), frost,  0.16, 0.69, -0.04, -0.15, 0, -0.66);
+            } else {
+              const palMap = {
+                'sakura-tree':  { spring: [0xd67494, 0xf2aec2, 0xffd2e0], summer: [0x38783f, 0x4f964e, 0x6ab55e], autumn: [0xc45c32, 0xe0853c, 0xf2b154] },
+                'maple-bonsai': { spring: [0x6c9c44, 0x8dbd53, 0xb2d86e], summer: [0x2c7344, 0x3e8f52, 0x58ab63], autumn: [0xb83222, 0xd95a2b, 0xf09238] },
+                'oak-tree':     { spring: [0x428238, 0x5ba148, 0x7bc25a], summer: [0x2a6632, 0x3e8242, 0x589e4e], autumn: [0xa66224, 0xcc852d, 0xebb142] }
+              };
+              const cols = palMap[decorId][season] || palMap[decorId].spring;
+              add(new THREE.DodecahedronGeometry(0.32, 0), mkMat(cols[0], 0.82), -0.17, 0.74, -0.04);
+              add(new THREE.DodecahedronGeometry(0.34, 0), mkMat(cols[1], 0.80),  0.17, 0.80,  0.07);
+              add(new THREE.DodecahedronGeometry(0.30, 0), mkMat(cols[2], 0.78),  0.00, 0.98,  0.00);
+            }
             break;
           }
-          case 'pine-tree': {
-            const bark = mkMat(0x5d3d29, 0.92);
-            add(new THREE.CylinderGeometry(0.06, 0.10, 0.34, 6), bark, 0, 0.17, 0);
-            add(new THREE.ConeGeometry(0.38, 0.52, 7), mkMat(0x3a6f47, 0.84), 0, 0.52, 0);
-            add(new THREE.ConeGeometry(0.31, 0.46, 7), mkMat(0x478556, 0.82), 0, 0.82, 0);
-            add(new THREE.ConeGeometry(0.22, 0.38, 7), mkMat(0x5ba06b, 0.80), 0, 1.09, 0);
-            break;
-          }
-          case 'maple-bonsai': {
-            const bark = mkMat(0x5c3b28, 0.92);
-            add(new THREE.CylinderGeometry(0.06, 0.12, 0.62, 6), bark, 0, 0.30, 0, 0, 0, 0.07);
-            add(new THREE.DodecahedronGeometry(0.33, 0), mkMat(0xc4412b, 0.78), -0.17, 0.72, 0.06);
-            add(new THREE.DodecahedronGeometry(0.35, 0), mkMat(0xd96032, 0.78), 0.17, 0.78, -0.08);
-            add(new THREE.DodecahedronGeometry(0.30, 0), mkMat(0xeb9240, 0.78), 0.0, 0.96, 0.02);
+          case 'pine-tree':
+          case 'frost-fir': {
+            // Evergreen conifers stay conifers year-round; dusted with snow in winter!
+            const bark = mkMat(0x523724, 0.92);
+            const isSlender = decorId === 'frost-fir';
+            const rMul = isSlender ? 0.78 : 1.0;
+            const c1 = isSlender ? 0x265952 : 0x2d6140;
+            const c2 = isSlender ? 0x36756b : 0x3d7c4f;
+            const c3 = isSlender ? 0x489184 : 0x519660;
+            add(new THREE.CylinderGeometry(0.055, 0.095, 0.34, 6), bark, 0, 0.17, 0);
+            add(new THREE.ConeGeometry(0.38 * rMul, 0.50, 7), mkMat(c1, 0.85), 0, 0.50, 0);
+            add(new THREE.ConeGeometry(0.31 * rMul, 0.45, 7), mkMat(c2, 0.83), 0, 0.80, 0);
+            add(new THREE.ConeGeometry(0.22 * rMul, 0.38, 7), mkMat(c3, 0.81), 0, 1.08, 0);
+            if (season === 'winter') {
+              const snow = mkMat(0xf4f9ff, 0.88);
+              add(new THREE.ConeGeometry(0.28 * rMul, 0.22, 7), snow, 0, 0.65, 0);
+              add(new THREE.ConeGeometry(0.22 * rMul, 0.20, 7), snow, 0, 0.94, 0);
+              add(new THREE.ConeGeometry(0.16 * rMul, 0.22, 7), snow, 0, 1.18, 0);
+            }
             break;
           }
           case 'flower-patch': {
@@ -16802,6 +17131,14 @@
             add(new THREE.CylinderGeometry(0.02, 0.025, 0.48, 6), iron, -0.10, 0.29, 0.07, 0.2, 0, -0.22);
             add(new THREE.CylinderGeometry(0.02, 0.025, 0.48, 6), iron, 0.10, 0.29, 0.07, 0.2, 0, 0.22);
             add(new THREE.CylinderGeometry(0.055, 0.08, 0.48, 8), brass, 0.03, 0.58, 0, 0, 0, -1.05);
+            break;
+          }
+          default: {
+            // Compact cozy fallback while Blender .glb finishes streaming
+            const wood = mkMat(0x94613b, 0.85);
+            const accent = mkMat(0x69a354, 0.82);
+            add(new THREE.BoxGeometry(0.48, 0.18, 0.48), wood, 0, 0.09, 0);
+            add(new THREE.DodecahedronGeometry(0.18, 0), accent, 0, 0.28, 0);
             break;
           }
         }
@@ -17518,222 +17855,48 @@
           procBase.add(step);
         }
 
-        // B. Animated Turning Wooden Watermill beside the upper cascade at (8, 3)
-        const millPos = this._tileToWorld(8, 3);
-        const millGroup = new THREE.Group();
-        millGroup.position.set(millPos.wx, 0.0, millPos.wz);
-        const millWood = mkMat(0x7c4f2e, 0.88);
-        const millDark = mkMat(0x52321b, 0.9);
-        const millWall = mkMat(0x959088, 0.92);
-        const millBase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 0.62), millWall);
-        millBase.position.set(0.08, 0.27, 0);
-        millBase.castShadow = true; millBase.receiveShadow = true;
-        const millRoof = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.34, 4), millWood);
-        millRoof.position.set(0.08, 0.70, 0);
-        millRoof.rotation.y = Math.PI / 4;
-        millRoof.castShadow = true;
-        millGroup.add(millBase, millRoof);
-        // Rotating paddle wheel hanging over the stream channel at (7, 3)
-        const wheel = new THREE.Group();
-        wheel.position.set(-0.34, 0.36, 0);
-        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.04, 6, 12), millDark);
-        rimRing.rotation.y = Math.PI / 2;
-        wheel.add(rimRing);
-        for (let i = 0; i < 8; i++) {
-          const ang = (i / 8) * Math.PI * 2;
-          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.68, 0.04), millWood);
-          spoke.rotation.x = ang;
-          spoke.castShadow = true;
-          wheel.add(spoke);
-        }
-        millGroup.add(wheel);
-        ctx.spinners.push({ mesh: wheel, axis: 'x', speed: 1.55, ownerTag: 'proc-base' });
-        procBase.add(millGroup);
+        // B. Permanent Cozy Cottage in procedural fallback at (1.5, 2.5) (replaced seamlessly by Blender .glb base)
+        const housePos = this._tileToWorld(1.5, 2.5);
+        const houseMesh = this._buildDecorMesh3D(THREE, 'cozy-cottage', ctx, false, base.id);
+        houseMesh.scale.set(1.38, 1.38, 1.38);
+        houseMesh.position.set(housePos.wx, 0.0, housePos.wz);
+        houseMesh.rotation.y = Math.radians ? 0 : 0.48;
+        procBase.add(houseMesh);
 
-        // C. Built-in Arched Wooden Bridge spanning the winding stream at (5, 7)
-        const brPos = this._tileToWorld(5.3, 6.6);
-        const brMesh = this._buildDecorMesh3D(THREE, 'wooden-bridge', ctx, false);
+        // C. Built-in Permanent Arched Wooden Bridge spanning the winding stream at (5.35, 6.65)
+        const brPos = this._tileToWorld(5.35, 6.65);
+        const brMesh = this._buildDecorMesh3D(THREE, 'wooden-bridge', ctx, false, base.id);
         brMesh.scale.set(1.25, 1.15, 1.25);
         brMesh.position.set(brPos.wx, -0.05, brPos.wz);
         brMesh.rotation.y = -Math.PI / 4;
         procBase.add(brMesh);
 
-        // D. Cascading Waterfall pouring off the front-left cliff edge at (2, 11) + Animated Mist Particles
+        // D. Wider, Softer Cascading Waterfall pouring off the front-left cliff edge at (2, 11) + Animated Mist Particles
         const wfPos = this._tileToWorld(2, 11);
         const wfZ = wfPos.wz + sp * 0.52;
-        const wfSheet = new THREE.Mesh(new THREE.BoxGeometry(sp * 0.88, 2.35, 0.14), matWater);
-        wfSheet.position.set(wfPos.wx, -1.26, wfZ);
+        const wfSheet = new THREE.Mesh(new THREE.BoxGeometry(sp * 1.35, 2.45, 0.16), matWater);
+        wfSheet.position.set(wfPos.wx, -1.30, wfZ);
         procBase.add(wfSheet);
         const foamMat = mkMat(base.foam, 0.65, 0, { transparent: true, opacity: 0.86 });
-        for (let i = 0; i < 8; i++) {
-          const drop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.12), foamMat);
-          drop.position.set(wfPos.wx + ((i % 3) - 1) * 0.22, -0.2, wfZ + 0.08);
-          drop.userData = { topY: -0.14, fallDist: 2.25, baseZ: wfZ + 0.08, speed: 0.65 + (i % 3) * 0.14, phase: i / 8 };
+        for (let i = 0; i < 10; i++) {
+          const drop = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.17, 0.12), foamMat);
+          drop.position.set(wfPos.wx + ((i % 4) - 1.5) * 0.26, -0.2, wfZ + 0.10);
+          drop.userData = { topY: -0.14, fallDist: 2.35, baseZ: wfZ + 0.10, speed: 0.60 + (i % 3) * 0.14, phase: i / 10 };
           root.add(drop);
           ctx.waterfallDrops.push(drop);
         }
         const mistMat = mkMat(0xf4fbff, 0.96, 0, { transparent: true, opacity: 0.56 });
-        for (let i = 0; i < 6; i++) {
-          const mp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mistMat);
-          mp.position.set(wfPos.wx + (i - 2.5) * 0.18, -2.35, wfZ + 0.25);
-          mp.userData = { baseX: wfPos.wx + (i - 2.5) * 0.18, baseY: -2.42, phase: i / 6 };
+        for (let i = 0; i < 8; i++) {
+          const mp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), mistMat);
+          mp.position.set(wfPos.wx + (i - 3.5) * 0.18, -2.42, wfZ + 0.28);
+          mp.userData = { baseX: wfPos.wx + (i - 3.5) * 0.18, baseY: -2.48, phase: i / 8 };
           root.add(mp);
           ctx.mistPuffs.push(mp);
         }
 
-        // E. Mini Koi Pond at (9.5, 6.5) with stone rim, lotus & 2 animated circling koi fish
-        const pondPos = this._tileToWorld(9.5, 6.5);
-        const pondGroup = new THREE.Group();
-        pondGroup.position.set(pondPos.wx, 0.0, pondPos.wz);
-        const pRim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.76, 0.10, 12), stoneMat);
-        pRim.position.y = 0.03; pRim.receiveShadow = true;
-        const pWater = new THREE.Mesh(new THREE.CylinderGeometry(0.61, 0.61, 0.11, 12), matWater);
-        pWater.position.y = 0.038;
-        const pPad = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 7), mkMat(0x4c8a5d, 0.8));
-        pPad.position.set(0.22, 0.10, 0.14);
-        const pLotus = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07, 0), mkMat(0xf7b8ca, 0.7));
-        pLotus.position.set(0.22, 0.15, 0.14);
-        pondGroup.add(pRim, pWater, pPad, pLotus);
-        const koiColors = [0xf06438, 0xfff4e6];
-        koiColors.forEach((col, ki) => {
-          const koi = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.06), mkMat(col, 0.5));
-          koi.position.set(0, 0.105, 0);
-          koi.userData = { cx: 0, cz: 0, rx: 0.34, rz: 0.24, speed: 0.85 + ki * 0.22, phase: ki * Math.PI };
-          pondGroup.add(koi);
-          ctx.koiFish.push(koi);
-        });
-        procBase.add(pondGroup);
-
-        // F. Built-in Garden Plot at (1.5, 6.5) with carrots, cabbages & rustic wooden fence
-        const gardPos = this._tileToWorld(1.5, 6.5);
-        const gardGroup = new THREE.Group();
-        gardGroup.position.set(gardPos.wx, 0.0, gardPos.wz);
-        const gSoil = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.10, 1.24), mkMat(0x6e4a33, 0.94));
-        gSoil.position.y = 0.05; gSoil.receiveShadow = true;
-        gardGroup.add(gSoil);
-        for (let r = -1; r <= 1; r++) {
-          const ridge = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.06, 0.22), mkMat(0x573926, 0.95));
-          ridge.position.set(0, 0.11, r * 0.36);
-          gardGroup.add(ridge);
-          for (let c = -1; c <= 1; c++) {
-            const crop = new THREE.Mesh(
-              new THREE.DodecahedronGeometry(0.085, 0),
-              mkMat((r + c) % 2 === 0 ? 0x6ba649 : 0xe87e35, 0.78)
-            );
-            crop.position.set(c * 0.34, 0.17, r * 0.36);
-            crop.castShadow = true;
-            gardGroup.add(crop);
-          }
-        }
-        // Tiny wooden fence along south edge of garden
-        for (let fi = -2; fi <= 2; fi++) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.05), millWood);
-          post.position.set(fi * 0.30, 0.15, 0.68);
-          post.castShadow = true;
-          gardGroup.add(post);
-        }
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.04, 0.04), millWood);
-        rail.position.set(0, 0.21, 0.68);
-        gardGroup.add(rail);
-        procBase.add(gardGroup);
-
-        // G. Seasonal Hero Trees & Seasonal Landscape Accents (Spring / Summer / Autumn / Winter)
+        // G. Seasonal Ground & Atmospheric Accents (Species-locked user trees handle foliage; no hardcoded species swapping!)
         ctx.snowFlakes = [];
         const season = base.id;
-        const heroTreesBySeason = {
-          spring: [
-            { gx: 3, gy: 0, type: 'sakura-tree', scale: 1.20 },
-            { gx: 4, gy: 0, type: 'pine-tree',   scale: 1.12 },
-            { gx: 6, gy: 0, type: 'sakura-tree', scale: 1.18 },
-            { gx: 7, gy: 1, type: 'pine-tree',   scale: 1.08 },
-            { gx: 0, gy: 3, type: 'sakura-tree', scale: 1.06 },
-            { gx: 10, gy: 2, type: 'sakura-tree',scale: 1.05 }
-          ],
-          summer: [
-            { gx: 3, gy: 0, type: 'pine-tree',   scale: 1.22 },
-            { gx: 4, gy: 0, type: 'summer-oak',  scale: 1.18 },
-            { gx: 6, gy: 0, type: 'summer-oak',  scale: 1.15 },
-            { gx: 7, gy: 1, type: 'pine-tree',   scale: 1.12 },
-            { gx: 0, gy: 3, type: 'summer-oak',  scale: 1.04 },
-            { gx: 10, gy: 2, type: 'pine-tree',  scale: 1.08 }
-          ],
-          autumn: [
-            { gx: 3, gy: 0, type: 'pine-tree',    scale: 1.16 },
-            { gx: 4, gy: 0, type: 'maple-bonsai', scale: 1.18 },
-            { gx: 6, gy: 0, type: 'maple-bonsai', scale: 1.16 },
-            { gx: 7, gy: 1, type: 'pine-tree',    scale: 1.08 },
-            { gx: 0, gy: 3, type: 'maple-bonsai', scale: 1.06 },
-            { gx: 10, gy: 2, type: 'maple-bonsai',scale: 1.08 }
-          ],
-          winter: [
-            { gx: 3, gy: 0, type: 'snow-pine',   scale: 1.20 },
-            { gx: 4, gy: 0, type: 'snow-pine',   scale: 1.14 },
-            { gx: 6, gy: 0, type: 'snow-pine',   scale: 1.18 },
-            { gx: 7, gy: 1, type: 'snow-pine',   scale: 1.08 },
-            { gx: 0, gy: 3, type: 'snow-pine',   scale: 1.04 },
-            { gx: 10, gy: 2, type: 'snow-pine',  scale: 1.08 }
-          ]
-        };
-        const buildSeasonalTree = (treeType) => {
-          if (treeType === 'snow-pine') {
-            const tg = new THREE.Group();
-            const bark = mkMat(0x523929, 0.92);
-            const pineA = mkMat(0x375f4d, 0.86);
-            const pineB = mkMat(0x467360, 0.84);
-            const snow = mkMat(0xf5f9ff, 0.88);
-            const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.10, 0.34, 6), bark);
-            t1.position.y = 0.17; t1.castShadow = true;
-            const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.50, 7), pineA);
-            c1.position.y = 0.50; c1.castShadow = true;
-            const s1 = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.20, 7), snow);
-            s1.position.y = 0.66;
-            const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.44, 7), pineB);
-            c2.position.y = 0.80; c2.castShadow = true;
-            const s2 = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 7), snow);
-            s2.position.y = 0.95;
-            const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.34, 7), snow);
-            c3.position.y = 1.09; c3.castShadow = true;
-            tg.add(t1, c1, s1, c2, s2, c3);
-            tg.scale.set(0.92, 0.92, 0.92);
-            return tg;
-          }
-          if (treeType === 'summer-oak') {
-            const tg = new THREE.Group();
-            const bark = mkMat(0x5c3d28, 0.92);
-            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, 0.64, 6), bark);
-            tr.position.y = 0.31; tr.castShadow = true;
-            const l1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35, 0), mkMat(0x478c41, 0.8));
-            l1.position.set(-0.17, 0.74, 0.05); l1.castShadow = true;
-            const l2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), mkMat(0x5ba34e, 0.8));
-            l2.position.set(0.17, 0.79, -0.06); l2.castShadow = true;
-            const l3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.30, 0), mkMat(0x75bc5c, 0.78));
-            l3.position.set(0, 0.98, 0.02); l3.castShadow = true;
-            tg.add(tr, l1, l2, l3);
-            tg.scale.set(0.92, 0.92, 0.92);
-            return tg;
-          }
-          return this._buildDecorMesh3D(THREE, treeType, ctx, false);
-        };
-        for (const ht of (heroTreesBySeason[season] || heroTreesBySeason.autumn)) {
-          const meta = this._getTileMeta(ht.gx, ht.gy);
-          const { wx, wz } = this._tileToWorld(ht.gx, ht.gy);
-          const treeSlot = new THREE.Group();
-          treeSlot.position.set(wx, meta.topY, wz);
-          treeSlot.scale.setScalar(ht.scale);
-          const tm = buildSeasonalTree(ht.type);
-          treeSlot.add(tm);
-          root.add(treeSlot);
-          const glbTreeFile = ISLAND_PROP_GLB[ht.type];
-          if (glbTreeFile) {
-            this._loadGlbAsset(glbTreeFile).then((res) => {
-              if (!res || !this._3d || this._3d.buildToken !== buildToken || !treeSlot.parent) return;
-              while (treeSlot.children.length) treeSlot.remove(treeSlot.children[0]);
-              const glbTree = this._cloneGlbScene(THREE, res.gltf.scene, this._3d, { ownerTag: `hero-${ht.gx}-${ht.gy}` });
-              treeSlot.add(glbTree);
-              this.syncLighting(SolarEngine.getLightingStage(new Date()));
-            });
-          }
-        }
 
         // Seasonal Ground & Rim Accents
         if (season === 'spring' || season === 'summer') {
@@ -17877,7 +18040,7 @@
           const prevWin = ctx.windowMats.length;
           const prevSpin = ctx.spinners.length;
 
-          const mesh = this._buildDecorMesh3D(THREE, itemType, ctx, false);
+          const mesh = this._buildDecorMesh3D(THREE, itemType, ctx, false, season);
           mesh.traverse(ch => { if (ch.isMesh) ch.userData.placedId = placed.id; });
           for (let i = prevLights; i < ctx.lanternLights.length; i++) ctx.lanternLights[i].userData = Object.assign({}, ctx.lanternLights[i].userData, { ownerTag: procTag });
           for (let i = prevEm; i < ctx.emissiveMats.length; i++) ctx.emissiveMats[i].userData = Object.assign({}, ctx.emissiveMats[i].userData, { ownerTag: procTag });
@@ -17888,7 +18051,7 @@
           root.add(slotGroup);
           ctx.placedMeshes.push(slotGroup);
 
-          const propGlbFile = ISLAND_PROP_GLB[itemType];
+          const propGlbFile = this.resolvePropGlb(itemType, season);
           if (propGlbFile) {
             this._loadGlbAsset(propGlbFile).then((res) => {
               if (!res || !this._3d || this._3d.buildToken !== buildToken || !slotGroup.parent) return;
@@ -17914,6 +18077,9 @@
         const preset = ISLAND_LIGHTING_PRESETS[stage] || ISLAND_LIGHTING_PRESETS.daytime;
         ctx.lightingStage = stage;
 
+        if (ctx.renderer && typeof preset.exposure === 'number') {
+          ctx.renderer.toneMappingExposure = preset.exposure;
+        }
         ctx.ambLight.color.setHex(preset.ambColor);
         ctx.ambLight.intensity = preset.ambInt;
         ctx.hemiLight.color.setHex(preset.hemiSky);
@@ -18051,12 +18217,13 @@
           if (orig) orig.visible = false;
         }
 
-        // Create translucent 3D Ghost Preview model (uses cached Blender .GLB if loaded, else procedural fallback)
-        const ghostFile = ISLAND_PROP_GLB[dragInfo.type];
+        // Create translucent 3D Ghost Preview model (uses species-locked seasonal Blender .GLB if loaded)
+        const activeSeason = State.data.island?.baseStyle || State.data.island?.baseId || getCurrentCalendarSeason();
+        const ghostFile = this.resolvePropGlb(dragInfo.type, activeSeason);
         const cachedGhost = ghostFile ? this._gltfResolved[ghostFile] : null;
         const ghost = cachedGhost
           ? this._cloneGlbScene(THREE, cachedGhost.gltf.scene, null, { ghost: true })
-          : this._buildDecorMesh3D(THREE, dragInfo.type, null, true);
+          : this._buildDecorMesh3D(THREE, dragInfo.type, null, true, activeSeason);
         ghost.rotation.y = ((Number(dragInfo.rotation) || 0) * Math.PI) / 180;
         ghost.visible = false;
         ctx.islandRoot.add(ghost);
@@ -18110,7 +18277,7 @@
               chip.className = `island-drag-chip ${valid ? 'is-valid' : 'is-invalid'}`;
               chip.textContent = valid
                 ? `Place ${itemMeta?.name || ''} at (${hit.gx + 1}, ${hit.gy + 1})`
-                : `Tile occupied or water`;
+                : (tMeta.lockedPermanent ? 'Permanent house, bridge or river tile' : 'Tile already occupied');
             }
           } else {
             IslandUI.dragging.hoverX = null;
@@ -18230,16 +18397,47 @@
           });
         }
 
-        // Single frosted bottom card with Inventory & Shop tabs
+        // Single frosted bottom card with Inventory & Shop tabs + Seasonal Shop Filter
+        const calSeason = getCurrentCalendarSeason();
+        const shopFilter = IslandUI.shopSeasonFilter || 'all';
+        const seasonFilterMeta = [
+          { id: 'all',    label: 'All',    emoji: '✨' },
+          { id: 'core',   label: 'Cozy',   emoji: '🏡' },
+          { id: 'spring', label: 'Spring', emoji: '🌸' },
+          { id: 'summer', label: 'Summer', emoji: '☀️' },
+          { id: 'autumn', label: 'Autumn', emoji: '🍁' },
+          { id: 'winter', label: 'Winter', emoji: '❄️' }
+        ];
+        const seasonTagInfo = {
+          spring: { label: '🌸 Spring', cls: 'is-spring' },
+          summer: { label: '☀️ Summer', cls: 'is-summer' },
+          autumn: { label: '🍁 Autumn', cls: 'is-autumn' },
+          winter: { label: '❄️ Winter', cls: 'is-winter' }
+        };
+        const visibleShopItems = ISLAND_DECOR.filter(it => {
+          if (shopFilter === 'all') return true;
+          return (it.season || 'core') === shopFilter;
+        });
+
         dock.innerHTML = `
           <section class="island-dock-card" aria-label="Island Inventory and Shop">
             <div class="island-dock-card-head" style="align-items:center;">
-              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <div class="island-dock-tabs" role="tablist" aria-label="Island dock tabs">
                   <button type="button" role="tab" aria-selected="${activeTab === 'inventory'}" class="island-dock-tab ${activeTab === 'inventory' ? 'is-active' : ''}" data-dock-tab="inventory">Inventory (${totalInvCount})</button>
-                  <button type="button" role="tab" aria-selected="${activeTab === 'shop'}" class="island-dock-tab ${activeTab === 'shop' ? 'is-active' : ''}" data-dock-tab="shop">Island Shop</button>
+                  <button type="button" role="tab" aria-selected="${activeTab === 'shop'}" class="island-dock-tab ${activeTab === 'shop' ? 'is-active' : ''}" data-dock-tab="shop">Island Shop (${ISLAND_DECOR.length})</button>
                 </div>
-                <span class="island-dock-sub">${activeTab === 'inventory' ? 'Hold item to drag onto green tiles · Click placed items for options · Drag sky to pan' : 'Buy 1× items into your Inventory'}</span>
+                ${activeTab === 'shop' ? `
+                  <div class="island-shop-filter-bar" role="group" aria-label="Filter shop by season">
+                    ${seasonFilterMeta.map(f => `
+                      <button type="button" class="island-shop-filter-pill ${shopFilter === f.id ? 'is-active' : ''} ${f.id === calSeason ? 'is-now-season' : ''}" data-shop-season="${f.id}" title="${f.id === calSeason ? 'Current season' : f.label}">
+                        <span aria-hidden="true">${f.emoji}</span><span>${f.label}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <span class="island-dock-sub">Hold item to drag onto green tiles · Click placed items for options · House, bridge &amp; river are permanent</span>
+                `}
               </div>
               <span class="island-dock-points-badge tabular">✦ <span class="points-pill-val">${pts}</span> pts</span>
             </div>
@@ -18247,7 +18445,7 @@
             ${activeTab === 'inventory' ? `
               <div class="island-shelf-scroll" id="island-inventory-scroll">
                 ${invItems.length === 0 ? `
-                  <div class="island-shelf-empty">Inventory is empty &mdash; switch to <strong>Island Shop</strong> to buy items for your island.</div>
+                  <div class="island-shelf-empty">Inventory is empty &mdash; switch to <strong>Island Shop</strong> to buy cozy &amp; seasonal items.</div>
                 ` : invItems.map(({ entry, meta }) => {
                   const count = Number(entry.count) || 0;
                   const sellVal = this.getSellPrice(meta.id);
@@ -18271,9 +18469,10 @@
               </div>
             ` : `
               <div class="island-shelf-scroll" id="island-shop-scroll">
-                ${ISLAND_DECOR.map(item => {
+                ${visibleShopItems.map(item => {
                   const ownedCount = this.getInventoryCount(item.id);
                   const canAfford = pts >= item.cost;
+                  const sTag = seasonTagInfo[item.season] || null;
                   return `
                     <div class="island-shelf-card" title="${esc(item.desc)}">
                       <div class="island-shelf-thumb">
@@ -18283,7 +18482,10 @@
                       </div>
                       <div class="island-shelf-info">
                         <div class="island-shelf-name">${esc(item.name)}</div>
-                        <div class="island-shelf-meta tabular">${item.cost} pts</div>
+                        <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; justify-content:inherit;">
+                          <span class="island-shelf-meta tabular">${item.cost} pts</span>
+                          ${sTag ? `<span class="island-season-tag ${sTag.cls}">${sTag.label}</span>` : ''}
+                        </div>
                         <div class="island-shelf-stock ${ownedCount === 0 ? 'is-empty' : ''} tabular">${ownedCount > 0 ? `In bag: x${ownedCount}` : 'Not in bag'}</div>
                       </div>
                       <div class="island-shelf-actions">
@@ -18299,6 +18501,13 @@
         dock.querySelectorAll('[data-dock-tab]').forEach(tabBtn => {
           tabBtn.addEventListener('click', () => {
             IslandUI.dockTab = tabBtn.dataset.dockTab;
+            this.renderEditorDock();
+          });
+        });
+
+        dock.querySelectorAll('[data-shop-season]').forEach(fBtn => {
+          fBtn.addEventListener('click', () => {
+            IslandUI.shopSeasonFilter = fBtn.dataset.shopSeason;
             this.renderEditorDock();
           });
         });
