@@ -21720,7 +21720,7 @@
               <div class="card-sub tabular">Tasks automatically reset at the end of each cycle · ${cleaningTasks.length - totalCleaningOpenAll} of ${cleaningTasks.length} complete</div>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
-              ${TodoUI.activeList === 'everything' && TodoUI.showCleaningUnderEverything ? `<button type="button" class="btn btn-sm btn-ghost" id="clean-hide-under-all">Hide</button>` : ''}
+              ${isSmartView && TodoUI.showCleaningUnderEverything ? `<button type="button" class="btn btn-sm btn-ghost" id="clean-hide-under-all">Hide</button>` : ''}
               <button type="button" class="btn btn-sm btn-primary" id="clean-toggle-add">+ Add task</button>
             </div>
           </div>
@@ -21953,8 +21953,8 @@
               </section>
             ` : ''}
 
-            <!-- SEPARATE CLEANING ROUTINE CARD UNDERNEATH TASKS (Always shown on Cleaning & Due today; on Everything only when an incomplete cleaning reminder is clicked) -->
-            ${(TodoUI.activeList === 'cleaning' || TodoUI.activeList === 'due-today' || (TodoUI.activeList === 'everything' && TodoUI.showCleaningUnderEverything)) ? cleaningCardHtml : ''}
+            <!-- SEPARATE CLEANING ROUTINE CARD UNDERNEATH TASKS (Always shown on Cleaning; on Everything & Due today only when an incomplete cleaning reminder is clicked) -->
+            ${(TodoUI.activeList === 'cleaning' || (isSmartView && TodoUI.showCleaningUnderEverything)) ? cleaningCardHtml : ''}
           </div>
         </div>
       `;
@@ -22139,7 +22139,7 @@
       root.querySelectorAll('[data-jump-clean-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           TodoUI.cleaningTab = btn.dataset.jumpCleanTab;
-          if (TodoUI.activeList === 'everything') TodoUI.showCleaningUnderEverything = true;
+          if (isSmartView) TodoUI.showCleaningUnderEverything = true;
           renderTodoPage(root, false);
           const cardEl = document.getElementById('cleaning-home-card');
           if (cardEl) cardEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
@@ -29667,7 +29667,8 @@
     ];
 
     function getMealCategoryColor(cat) {
-      const slotId = categoryToMealSlot(cat);
+      const map = { Breakfast: 'breakfast', Lunch: 'lunch', Dinner: 'dinner', Pudding: 'pudding', Snack: 'snacks', Snacks: 'snacks' };
+      const slotId = map[String(cat || '').trim()] || String(cat || '').toLowerCase() || 'dinner';
       const slot = MEAL_SLOTS.find(s => s.id === slotId);
       return slot ? slot.color : '#914c6c';
     }
