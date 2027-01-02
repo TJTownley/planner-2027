@@ -31144,7 +31144,7 @@
         MEAL_SLOTS.some(sl => Array.isArray(d?.[sl.id]) && d[sl.id].length > 0)
       ));
 
-      const shop = buildWeeklyShoppingList(wkKey, meals);
+      const shop = buildWeeklyShoppingList(thisWkKey, meals);
 
       const renderStarsHtml = (rating, attrPrefix, idVal) => {
         const curR = Number(rating) || 0;
@@ -31646,16 +31646,14 @@
           .filter(g => g.items.length > 0);
 
         tabContentHtml = `
-          <!-- DARK (OR OTHER-WEEK INDIGO-PLUM) SHOPPING LIST SUMMARY HEADER -->
-          <section class="card-dark goals-overview-card ${isOtherWeek ? 'is-other-period' : ''} ${reveal}" style="--stagger:0">
+          <!-- SHOPPING LIST SUMMARY HEADER (Auto-tracks current week's meal plan) -->
+          <section class="card-dark goals-overview-card ${reveal}" style="--stagger:0">
             <div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <h2 class="card-title" style="font-size:23px;">Weekly Shopping List</h2>
-                ${isOtherWeek ? `<span class="other-period-pill">${weekRelText}</span>` : ''}
               </div>
               <div class="card-sub tabular">
-                ${esc(wkRangeLabel)} &middot; ${shop.totalPlannedMeals} planned ${shop.totalPlannedMeals === 1 ? 'meal' : 'meals'}
-                ${!isOtherWeek ? ` &middot; Teal ticks are already in your Cupboards` : ` &middot; Cupboard stock only deducts for the current week`}
+                ${shop.totalPlannedMeals} planned ${shop.totalPlannedMeals === 1 ? 'meal' : 'meals'} &middot; Teal ticks are already in your Cupboards
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;" class="tabular">
@@ -31663,7 +31661,7 @@
                 <span class="goals-stat-num">${shop.toBuyCount}</span>
                 <span class="goals-stat-lbl">To buy</span>
               </div>
-              ${!isOtherWeek && shop.inCupboardCount > 0 ? `
+              ${shop.inCupboardCount > 0 ? `
                 <div class="goals-stat-item" style="margin-right:4px;">
                   <span class="goals-stat-num" style="color:#86d8d5;">${shop.inCupboardCount}</span>
                   <span class="goals-stat-lbl">In cupboard</span>
@@ -32126,18 +32124,18 @@
             <button type="button" role="tab" class="fin-tab-btn ${MealsUI.tab === 'cupboards' ? 'is-active' : ''}" data-meal-tab="cupboards" aria-selected="${MealsUI.tab === 'cupboards'}">Cupboards (${(meals.cupboard || []).length})${cupAlertsCount > 0 ? '<span class="cup-tab-dot" title="Expired or low essential items"></span>' : ''}</button>
           </div>
 
-          <div class="fin-cta-group">
-            ${MealsUI.tab === 'recipes' ? `
+          ${MealsUI.tab === 'recipes' ? `
+            <div class="fin-cta-group">
               <label class="btn" id="meal-btn-scan-book" style="cursor:pointer; margin:0;" title="Take a photo of a recipe in a cookbook to auto-generate a 1-portion recipe card">
                 &#128247; Scan from book
                 <input type="file" accept="image/*" capture="environment" data-book-scan-input style="display:none;" />
               </label>
-            ` : ''}
-            <button type="button" class="btn btn-primary" id="meal-btn-new-recipe">+ New recipe</button>
-          </div>
+              <button type="button" class="btn btn-primary" id="meal-btn-new-recipe">+ New recipe</button>
+            </div>
+          ` : ''}
         </div>
 
-        ${(MealsUI.tab === 'plan' || MealsUI.tab === 'shopping') ? `
+        ${MealsUI.tab === 'plan' ? `
           <div class="fin-month-bar ${isOtherWeek ? 'is-other-period' : ''}">
             <div class="cal-nav-group">
               <button type="button" class="cal-nav-btn" id="meal-prev-week" aria-label="Previous week">&lsaquo;</button>
@@ -32793,13 +32791,13 @@
         });
       }
 
-      // Shopping List Interactions
+      // Shopping List Interactions (Always synced to the live current week)
       root.querySelectorAll('[data-shop-toggle]').forEach(row => {
         row.addEventListener('click', (e) => {
           if (e.target.closest('[data-shop-del-extra]')) return;
           const key = row.dataset.shopToggle;
           const extraId = row.dataset.shopExtra;
-          const wp = ensureMealsWeekPlan(wkKey);
+          const wp = ensureMealsWeekPlan(thisWkKey);
           if (extraId) {
             const ex = wp.extras.find(x => x.id === extraId);
             if (ex) ex.done = !ex.done;
@@ -32815,7 +32813,7 @@
       root.querySelectorAll('[data-shop-del-extra]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const wp = ensureMealsWeekPlan(wkKey);
+          const wp = ensureMealsWeekPlan(thisWkKey);
           wp.extras = wp.extras.filter(x => x.id !== btn.dataset.shopDelExtra);
           wp.updated_at = nowIso();
           Store.save();
@@ -32831,7 +32829,7 @@
           const fd = new FormData(extraForm);
           const name = String(fd.get('name') || '').trim();
           if (!name) return;
-          const wp = ensureMealsWeekPlan(wkKey);
+          const wp = ensureMealsWeekPlan(thisWkKey);
           wp.extras.push({
             id: uid(),
             name,
@@ -32853,7 +32851,7 @@
       });
 
       document.getElementById('meal-uncheck-all-shop')?.addEventListener('click', () => {
-        const wp = ensureMealsWeekPlan(wkKey);
+        const wp = ensureMealsWeekPlan(thisWkKey);
         wp.checkedItems = {};
         for (const ex of wp.extras) ex.done = false;
         wp.updated_at = nowIso();
@@ -32863,7 +32861,7 @@
       });
 
       const copyShopToClipboard = () => {
-        const lines = [`Shopping List (${wkRangeLabel})`];
+        const lines = ['Weekly Shopping List'];
         for (const g of shop.groups) {
           const openItems = g.items.filter(x => !x.checked);
           if (!openItems.length) continue;
@@ -32893,7 +32891,7 @@
         })), meals);
 
         // Clear basket ticks & remove completed extra items so they aren't restocked twice
-        const wp = ensureMealsWeekPlan(wkKey);
+        const wp = ensureMealsWeekPlan(thisWkKey);
         for (const it of ticked) {
           if (it.isExtra && it.extraId) {
             wp.extras = wp.extras.filter(ex => ex.id !== it.extraId);
