@@ -9431,6 +9431,33 @@
       .meal-recipe-body {
         padding: 12px 14px 14px;
       }
+      /* Mobile Shopping List header: keep Scan receipt inline with Copy list & Hide ticked */
+      .meal-shop-head-right {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 10px !important;
+      }
+      .meal-shop-stats {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .meal-shop-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+      }
+      .meal-shop-actions .btn-sm {
+        padding: 6px 10px;
+        font-size: 12px;
+        white-space: nowrap;
+        flex: 1 1 auto;
+        justify-content: center;
+      }
       .card .todo-item,
       .card .check-chip {
         background: transparent !important;
@@ -31656,28 +31683,32 @@
                 ${shop.totalPlannedMeals} planned ${shop.totalPlannedMeals === 1 ? 'meal' : 'meals'} &middot; Teal ticks are already in your Cupboards
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;" class="tabular">
-              <div class="goals-stat-item" style="margin-right:4px;">
-                <span class="goals-stat-num">${shop.toBuyCount}</span>
-                <span class="goals-stat-lbl">To buy</span>
-              </div>
-              ${shop.inCupboardCount > 0 ? `
+            <div class="meal-shop-head-right tabular" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div class="meal-shop-stats" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <div class="goals-stat-item" style="margin-right:4px;">
-                  <span class="goals-stat-num" style="color:#86d8d5;">${shop.inCupboardCount}</span>
-                  <span class="goals-stat-lbl">In cupboard</span>
+                  <span class="goals-stat-num">${shop.toBuyCount}</span>
+                  <span class="goals-stat-lbl">To buy</span>
                 </div>
-              ` : ''}
-              <div class="goals-stat-item" style="margin-right:8px;">
-                <span class="goals-stat-num" style="color:#a8e0be;">${shop.manualCheckedCount}</span>
-                <span class="goals-stat-lbl">In basket</span>
+                ${shop.inCupboardCount > 0 ? `
+                  <div class="goals-stat-item" style="margin-right:4px;">
+                    <span class="goals-stat-num" style="color:#86d8d5;">${shop.inCupboardCount}</span>
+                    <span class="goals-stat-lbl">In cupboard</span>
+                  </div>
+                ` : ''}
+                <div class="goals-stat-item" style="margin-right:8px;">
+                  <span class="goals-stat-num" style="color:#a8e0be;">${shop.manualCheckedCount}</span>
+                  <span class="goals-stat-lbl">In basket</span>
+                </div>
               </div>
-              ${shop.manualCheckedCount > 0 ? `<button type="button" class="btn btn-sm btn-primary" id="meal-restock-checked" style="box-shadow:0 4px 12px rgba(0,0,0,0.22);">Restock cupboards (${shop.manualCheckedCount})</button>` : ''}
-              <button type="button" class="btn btn-sm" id="meal-open-receipt" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.28);">Scan receipt</button>
-              <button type="button" class="btn btn-sm" id="meal-copy-shop-list" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.22);">Copy list</button>
-              <button type="button" class="btn btn-sm" id="meal-toggle-hide-ticked" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.2);">
-                ${MealsUI.hideTickedShop ? 'Show ticked' : 'Hide ticked'}
-              </button>
-              ${shop.manualCheckedCount > 0 ? `<button type="button" class="btn btn-sm" id="meal-uncheck-all-shop" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.2);">Uncheck basket</button>` : ''}
+              <div class="meal-shop-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                ${shop.manualCheckedCount > 0 ? `<button type="button" class="btn btn-sm btn-primary" id="meal-restock-checked" style="box-shadow:0 4px 12px rgba(0,0,0,0.22);">Restock cupboards (${shop.manualCheckedCount})</button>` : ''}
+                <button type="button" class="btn btn-sm" id="meal-open-receipt" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.28);">Scan receipt</button>
+                <button type="button" class="btn btn-sm" id="meal-copy-shop-list" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.22);">Copy list</button>
+                <button type="button" class="btn btn-sm" id="meal-toggle-hide-ticked" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.2);">
+                  ${MealsUI.hideTickedShop ? 'Show ticked' : 'Hide ticked'}
+                </button>
+                ${shop.manualCheckedCount > 0 ? `<button type="button" class="btn btn-sm" id="meal-uncheck-all-shop" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.2);">Uncheck basket</button>` : ''}
+              </div>
             </div>
           </section>
 
