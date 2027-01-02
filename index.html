@@ -14024,20 +14024,21 @@
     }
 
     const ISLAND_STREAM_TILE_SET = new Set([
-      '7,3', '7,4', '6,4', '6,5', '6,6', '5,6', '5,7',
-      '4,7', '4,8', '3,8', '3,9', '2,9', '2,10', '2,11'
+      '5,3', '6,3', '6,4', '6,5', '6,6', '6,7',
+      '5,7', '5,8', '5,9', '5,10', '5,11', '4,10', '4,11'
     ]);
 
     function isLockedPermanentIslandTile(gx, gy) {
       if (gx < 0 || gy < 0 || gx >= 12 || gy >= 12) return true;
       const k = `${gx},${gy}`;
-      // Permanent fixtures locked on the island base: House (1..2, 2..3), Bridge (5,7)/(6,6), River, Hill Steps (5,3..4), chamfered corners
-      const isHouse = (gx >= 1 && gx <= 2 && gy >= 2 && gy <= 3);
-      const isBridge = (gx === 5 && gy === 7) || (gx === 6 && gy === 6);
+      // Permanent fixtures locked on the square isometric base:
+      // House on left (1..2, 5..6), Waterwheel source (4..5, 2), River, Perpendicular Bridge (5..6, 6), Back-Hill Steps (3..4, 4)
+      const isHouse = (gx >= 1 && gx <= 2 && gy >= 5 && gy <= 6);
+      const isWatermill = (gx === 4 && gy === 2) || (gx === 5 && gy === 2);
+      const isBridge = (gx === 5 && gy === 6) || (gx === 6 && gy === 6);
       const isWater = ISLAND_STREAM_TILE_SET.has(k);
-      const isSteps = (gx === 5 && gy === 3) || (gx === 5 && gy === 4);
-      const isCornerCut = (gx === 0 && gy === 0) || (gx === 11 && gy === 0) || (gx === 0 && gy === 11) || (gx === 11 && gy === 11);
-      return isHouse || isBridge || isWater || isSteps || isCornerCut;
+      const isSteps = (gx === 3 && gy === 4) || (gx === 4 && gy === 4);
+      return isHouse || isWatermill || isBridge || isWater || isSteps;
     }
 
     function findNearestFreeIslandTile(prefX, prefY, occupiedSet) {
@@ -14065,26 +14066,27 @@
         baseId: curSeason,
         gridSize: 12,
         ownedBases: ['spring', 'summer', 'autumn', 'winter'],
-        // Cozy editable starter diorama matching reference silhouette (every item below can be moved, rotated, stored, or sold!)
+        // Cozy editable starter diorama aligned with square v3 layout (every item below can be moved, rotated, stored, or sold!)
         placedItems: [
-          { id: 'isl-starter-cherry-l',  type: 'sakura-tree',   x: 0, y: 4, rotation: 0 },
-          { id: 'isl-starter-pine-l',    type: 'pine-tree',     x: 0, y: 3, rotation: 0 },
-          { id: 'isl-starter-cherry-h',  type: 'sakura-tree',   x: 3, y: 1, rotation: 0 },
-          { id: 'isl-starter-oak-h',     type: 'oak-tree',      x: 5, y: 0, rotation: 0 },
-          { id: 'isl-starter-maple-h',   type: 'maple-bonsai',  x: 6, y: 0, rotation: 0 },
-          { id: 'isl-starter-pine-h',    type: 'pine-tree',     x: 7, y: 1, rotation: 0 },
-          { id: 'isl-starter-watermill', type: 'watermill-prop',x: 8, y: 3, rotation: 0 },
-          { id: 'isl-starter-pagoda',    type: 'tea-pavilion',  x: 9, y: 2, rotation: 0 },
-          { id: 'isl-starter-pine-r',    type: 'pine-tree',     x: 10, y: 4, rotation: 0 },
-          { id: 'isl-starter-maple-r',   type: 'maple-bonsai',  x: 10, y: 5, rotation: 0 },
+          { id: 'isl-starter-cherry-h',  type: 'sakura-tree',   x: 1, y: 2, rotation: 0 },
+          { id: 'isl-starter-oak-h',     type: 'oak-tree',      x: 1, y: 0, rotation: 0 },
+          { id: 'isl-starter-maple-h',   type: 'maple-bonsai',  x: 2, y: 0, rotation: 0 },
+          { id: 'isl-starter-pine-h',    type: 'pine-tree',     x: 3, y: 1, rotation: 0 },
+          { id: 'isl-starter-cherry-l',  type: 'sakura-tree',   x: 0, y: 7, rotation: 0 },
+          { id: 'isl-starter-pine-l',    type: 'pine-tree',     x: 0, y: 5, rotation: 0 },
+          { id: 'isl-starter-garden-l',  type: 'flower-patch',  x: 2, y: 8, rotation: 0 },
+          { id: 'isl-starter-fence-l',   type: 'timber-fence',  x: 3, y: 9, rotation: 0 },
+          { id: 'isl-starter-pagoda',    type: 'tea-pavilion',  x: 8, y: 2, rotation: 0 },
+          { id: 'isl-starter-pine-r',    type: 'pine-tree',     x: 9, y: 3, rotation: 0 },
+          { id: 'isl-starter-maple-r',   type: 'maple-bonsai',  x: 10, y: 4, rotation: 0 },
           { id: 'isl-starter-pond',      type: 'koi-pond',      x: 9, y: 6, rotation: 0 },
-          { id: 'isl-starter-bench',     type: 'wooden-bench',  x: 10, y: 6, rotation: 270 },
-          { id: 'isl-starter-garden',    type: 'flower-patch',  x: 1, y: 6, rotation: 0 },
-          { id: 'isl-starter-fence',     type: 'timber-fence',  x: 2, y: 7, rotation: 0 },
-          { id: 'isl-starter-flower-f',  type: 'flower-patch',  x: 5, y: 9, rotation: 0 },
-          { id: 'isl-starter-lantern',   type: 'lantern-stone', x: 4, y: 9, rotation: 0 }
+          { id: 'isl-starter-bench',     type: 'wooden-bench',  x: 10, y: 5, rotation: 270 },
+          { id: 'isl-starter-flower-f',  type: 'flower-patch',  x: 7, y: 9, rotation: 0 },
+          { id: 'isl-starter-lantern',   type: 'lantern-stone', x: 6, y: 9, rotation: 0 },
+          { id: 'isl-starter-crystals',  type: 'glow-crystals', x: 8, y: 8, rotation: 0 }
         ],
         inventory: [
+          { type: 'glow-crystals',   count: 1 },
           { type: 'lantern-stone',   count: 2 },
           { type: 'sakura-tree',     count: 1 },
           { type: 'pine-tree',       count: 1 },
@@ -15959,6 +15961,7 @@
     const ISLAND_DECOR = [
       // Core Cozy Collection (Year-Round; trees strictly keep their own species across all 4 seasons!)
       { id: 'lantern-stone',   name: 'Stone Lantern',     cost: 15, season: 'core',   desc: 'Carved stone tōrō lantern that glows warmly at dusk & night' },
+      { id: 'glow-crystals',   name: 'Glowing Crystals',  cost: 35, season: 'core',   desc: 'Small mossy cluster of amethyst, aqua, rose, gold & emerald crystals that glow magically' },
       { id: 'sakura-tree',     name: 'Cherry Tree',       cost: 20, season: 'core',   species: 'cherry', foliage: 'deciduous', desc: 'Cherry tree: pink blossoms in spring, green summer, gold autumn, bare branches in winter' },
       { id: 'maple-bonsai',    name: 'Japanese Maple',    cost: 25, season: 'core',   species: 'maple',  foliage: 'deciduous', desc: 'Japanese maple: fresh spring leaves, jade summer, fiery autumn crimson, bare frosted boughs in winter' },
       { id: 'oak-tree',        name: 'Meadow Oak',        cost: 20, season: 'core',   species: 'oak',    foliage: 'deciduous', desc: 'Sturdy meadow oak: lush green canopy, golden autumn & bare winter branches' },
@@ -16001,10 +16004,10 @@
     ];
 
     const ISLAND_BASE_GLB = {
-      spring: 'island-base-spring-v2.glb',
-      summer: 'island-base-summer-v2.glb',
-      autumn: 'island-base-autumn-v2.glb',
-      winter: 'island-base-winter-v2.glb'
+      spring: 'island-base-spring-v3.glb',
+      summer: 'island-base-summer-v3.glb',
+      autumn: 'island-base-autumn-v3.glb',
+      winter: 'island-base-winter-v3.glb'
     };
 
     // Species-locked 4-season tree .glb mapping:
@@ -16021,6 +16024,7 @@
     const ISLAND_PROP_GLB = {
       'cozy-cottage':    'prop-cottage.glb',
       'lantern-stone':   'prop-stone-lantern.glb',
+      'glow-crystals':   'prop-glow-crystals.glb',
       'sakura-tree':     'prop-cherry-spring.glb',
       'pine-tree':       'prop-pine-spring.glb',
       'maple-bonsai':    'prop-maple-autumn.glb',
@@ -16289,7 +16293,7 @@
         if (!isGhost && ctx && lanternMeshes.length) {
           if (opts.isBase) {
             // Built-in path lanterns + permanent cozy cottage porch light on the Blender island base
-            const spots = [this._tileToWorld(4.2, 5.4), this._tileToWorld(6.4, 5.2), this._tileToWorld(1.6, 3.0)];
+            const spots = [this._tileToWorld(4.35, 5.15), this._tileToWorld(5.05, 6.85), this._tileToWorld(2.4, 5.5)];
             for (const sp of spots) {
               const pl = new THREE.PointLight(0xffb95c, 0, 4.6, 1.7);
               pl.position.set(sp.wx, 0.56, sp.wz);
@@ -16389,35 +16393,32 @@
         return list.find(p => p.id === id) || null;
       },
 
-      /* --- 12x12 Multi-Tiered Terrain Map (Permanent House, Bridge, River & Steps Locked; All Else Editable!) --- */
+      /* --- 12x12 Square Isometric Multi-Tiered Terrain Map (Full Land Under Every Buildable Tile!) --- */
       _getTileMeta(gx, gy) {
-        // Upper hill terrace (back-center crest)
-        const isHill = (gx >= 3 && gx <= 7 && gy >= 0 && gy <= 3)
-          || (gx === 2 && (gy === 1 || gy === 2))
-          || (gx === 8 && gy === 1);
+        // Raised back-corner hill terrace (gx=0..3, gy=0..3) accessible via stone steps at (3..4, 4)
+        const isHill = (gx >= 0 && gx <= 3 && gy >= 0 && gy <= 3);
 
         const k = `${gx},${gy}`;
         const isWater = ISLAND_STREAM_TILE_SET.has(k);
 
-        // Permanent locked fixtures: House (Cozy Cottage), Arched Bridge, Winding River, Hill Steps, Chamfered Corners
-        const isHouse = (gx >= 1 && gx <= 2 && gy >= 2 && gy <= 3);
-        const isSteps = (gx === 5 && gy === 3) || (gx === 5 && gy === 4);
-        const isBridge = (gx === 5 && gy === 7) || (gx === 6 && gy === 6);
-        const isCornerCut = (gx === 0 && gy === 0) || (gx === 11 && gy === 0) || (gx === 0 && gy === 11) || (gx === 11 && gy === 11);
+        // Permanent locked fixtures: Left House facing bottom-right, Waterwheel river origin, River, Perpendicular Bridge, Hill Steps
+        const isHouse = (gx >= 1 && gx <= 2 && gy >= 5 && gy <= 6);
+        const isWatermill = (gx === 4 && gy === 2) || (gx === 5 && gy === 2);
+        const isSteps = (gx === 3 && gy === 4) || (gx === 4 && gy === 4);
+        const isBridge = (gx === 5 && gy === 6) || (gx === 6 && gy === 6);
 
-        // Winding cobblestone path (flat buildable stepping stones)
+        // Winding cobblestone path (buildable flat stepping stones)
         const pathSet = new Set([
-          '5,5', '4,5', '3,5', '3,6', '4,6',
-          '6,7', '7,7', '8,7', '7,6', '8,6', '5,2', '5,1'
+          '3,5', '4,5', '4,6', '7,6', '8,6', '7,5', '2,3', '1,2'
         ]);
-        const isPath = pathSet.has(k) && !isWater && !isSteps && !isHouse;
+        const isPath = pathSet.has(k) && !isWater && !isSteps && !isHouse && !isBridge;
 
-        const tier = (isHill && !isWater && !isHouse && !(gx === 5 && gy === 3)) ? 1 : 0;
-        const topY = isWater ? -0.08 : (isSteps && gy === 3 ? 0.36 : (tier === 1 ? this.HILL_Y : 0.0));
-        const lockedPermanent = isHouse || isBridge || isWater || isSteps || isCornerCut;
+        const tier = (isHill && !isWater && !isSteps && !isWatermill) ? 1 : 0;
+        const topY = isWater ? -0.08 : (isSteps && gx === 3 ? 0.36 : (tier === 1 ? this.HILL_Y : 0.0));
+        const lockedPermanent = isHouse || isWatermill || isBridge || isWater || isSteps;
         const blocked = lockedPermanent;
 
-        return { gx, gy, tier, topY, isHill, isWater, isHouse, isSteps, isBridge, isCornerCut, isPath, lockedPermanent, blocked };
+        return { gx, gy, tier, topY, isHill, isWater, isHouse, isWatermill, isSteps, isBridge, isPath, lockedPermanent, blocked };
       },
 
       isTileBuildable(x, y, ignorePlacedId = null) {
@@ -16815,6 +16816,16 @@
               <polygon points="-18,-13 18,-13 15,-23 -15,-23" fill="#c93e3e"/>
               <rect x="-15" y="-24" width="30" height="3.5" rx="1.5" fill="#f2f8ff"/>
             </g>`;
+          case 'glow-crystals':
+            return `<g transform="translate(0,-1)">
+              <ellipse cx="0" cy="4" rx="14" ry="6" fill="#5e6568"/>
+              <polygon points="-4,3 -7,-16 0,-26 7,-16 4,3" fill="#b870ff"/>
+              <polygon points="-12,4 -16,-8 -10,-16 -5,-6 -6,4" fill="#4ee6f5"/>
+              <polygon points="5,4 7,-9 13,-15 16,-4 11,4" fill="#ff74bc"/>
+              <polygon points="-4,6 -7,-3 -2,-9 3,-2 1,6" fill="#ffd460"/>
+              <polygon points="4,5 5,-5 10,-9 12,-1 8,5" fill="#5cf2a4"/>
+              <circle cx="0" cy="-10" r="14" fill="#c78eff" opacity="${glowOp * 0.65}"/>
+            </g>`;
           default:
             return '';
         }
@@ -17131,6 +17142,29 @@
             add(new THREE.CylinderGeometry(0.02, 0.025, 0.48, 6), iron, -0.10, 0.29, 0.07, 0.2, 0, -0.22);
             add(new THREE.CylinderGeometry(0.02, 0.025, 0.48, 6), iron, 0.10, 0.29, 0.07, 0.2, 0, 0.22);
             add(new THREE.CylinderGeometry(0.055, 0.08, 0.48, 8), brass, 0.03, 0.58, 0, 0, 0, -1.05);
+            break;
+          }
+          case 'glow-crystals': {
+            const rock = mkMat(0x555c60, 0.92);
+            add(new THREE.DodecahedronGeometry(0.24, 0), rock, 0, 0.06, 0).scale.set(1.15, 0.45, 1.05);
+            const shards = [
+              [ 0.00, 0.28,  0.00, 0.09, 0.52,  0.06,  0.2, -0.06, 0xb870ff, 0x9b4dff],
+              [-0.13, 0.22,  0.06, 0.07, 0.40,  0.22,  0.8,  0.30, 0x52e8f7, 0x30d6f0],
+              [ 0.13, 0.20,  0.05, 0.07, 0.37,  0.18, -0.5, -0.32, 0xff78be, 0xff52a8],
+              [-0.04, 0.16,  0.14, 0.055,0.28,  0.38,  0.4,  0.10, 0xffd666, 0xffbc38],
+              [ 0.08, 0.18, -0.12, 0.06, 0.32, -0.28,  1.1, -0.22, 0x5cf2a4, 0x32e088]
+            ];
+            for (const [cx, cy, cz, r, h, rx, ry, rz, col, em] of shards) {
+              const cm = mkMat(col, 0.18, 0.10, { emissive: new THREE.Color(em), emissiveIntensity: 0.75 });
+              if (collectors) collectors.emissiveMats.push(cm);
+              add(new THREE.ConeGeometry(r, h, 6), cm, cx, cy, cz, rx, ry, rz);
+            }
+            if (!ghostMode && collectors) {
+              const pl = new THREE.PointLight(0xc296ff, 0.28, 4.2, 1.7);
+              pl.position.set(0, 0.45, 0);
+              g.add(pl);
+              collectors.lanternLights.push(pl);
+            }
             break;
           }
           default: {
@@ -17843,53 +17877,52 @@
         }
 
         // 3. BUILT-IN DIORAMA LANDMARKS (Steps, Watermill, Bridge, Waterfall + Mist, Koi Pond, Garden, Framing Trees & Path Lanterns)
-        // A. Stone Steps connecting main meadow -> upper hill terrace
-        const stepPosA = this._tileToWorld(5, 4);
-        const stepPosB = this._tileToWorld(5, 3);
+        // A. Stone Steps connecting back-corner hill (3, 4) -> courtyard (4, 4)
+        const stepPosA = this._tileToWorld(3.15, 3.95);
         const stepMat = mkMat(0x9b958c, 0.9);
         for (let i = 0; i < 4; i++) {
-          const step = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.17, 0.36), stepMat);
-          step.position.set(stepPosA.wx, 0.08 + i * 0.17, stepPosA.wz - i * 0.34);
+          const step = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.17, 0.72), stepMat);
+          step.position.set(stepPosA.wx + i * 0.28, (this.HILL_Y - 0.08) - i * 0.17, stepPosA.wz);
           step.castShadow = true;
           step.receiveShadow = true;
           procBase.add(step);
         }
 
-        // B. Permanent Cozy Cottage in procedural fallback at (1.5, 2.5) (replaced seamlessly by Blender .glb base)
-        const housePos = this._tileToWorld(1.5, 2.5);
+        // B. Permanent Cozy Cottage on left (1.5, 5.5) facing bottom-right in procedural fallback
+        const housePos = this._tileToWorld(1.5, 5.5);
         const houseMesh = this._buildDecorMesh3D(THREE, 'cozy-cottage', ctx, false, base.id);
         houseMesh.scale.set(1.38, 1.38, 1.38);
         houseMesh.position.set(housePos.wx, 0.0, housePos.wz);
-        houseMesh.rotation.y = Math.radians ? 0 : 0.48;
+        houseMesh.rotation.y = Math.PI / 2;
         procBase.add(houseMesh);
 
-        // C. Built-in Permanent Arched Wooden Bridge spanning the winding stream at (5.35, 6.65)
-        const brPos = this._tileToWorld(5.35, 6.65);
+        // C. Built-in Permanent Arched Wooden Bridge crossing PERPENDICULAR over the river at (6.0, 6.0)
+        const brPos = this._tileToWorld(6.0, 6.0);
         const brMesh = this._buildDecorMesh3D(THREE, 'wooden-bridge', ctx, false, base.id);
-        brMesh.scale.set(1.25, 1.15, 1.25);
-        brMesh.position.set(brPos.wx, -0.05, brPos.wz);
-        brMesh.rotation.y = -Math.PI / 4;
+        brMesh.scale.set(1.28, 1.15, 1.25);
+        brMesh.position.set(brPos.wx, -0.04, brPos.wz);
+        brMesh.rotation.y = 0;
         procBase.add(brMesh);
 
-        // D. Wider, Softer Cascading Waterfall pouring off the front-left cliff edge at (2, 11) + Animated Mist Particles
-        const wfPos = this._tileToWorld(2, 11);
-        const wfZ = wfPos.wz + sp * 0.52;
-        const wfSheet = new THREE.Mesh(new THREE.BoxGeometry(sp * 1.35, 2.45, 0.16), matWater);
-        wfSheet.position.set(wfPos.wx, -1.30, wfZ);
+        // D. Wider, Softer Cascading Waterfall pouring off the front-left square edge at (4.8, 11) + Animated Mist Particles
+        const wfPos = this._tileToWorld(4.8, 11);
+        const wfZ = wfPos.wz + sp * 0.56;
+        const wfSheet = new THREE.Mesh(new THREE.BoxGeometry(sp * 1.45, 2.55, 0.16), matWater);
+        wfSheet.position.set(wfPos.wx, -1.34, wfZ);
         procBase.add(wfSheet);
         const foamMat = mkMat(base.foam, 0.65, 0, { transparent: true, opacity: 0.86 });
         for (let i = 0; i < 10; i++) {
-          const drop = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.17, 0.12), foamMat);
-          drop.position.set(wfPos.wx + ((i % 4) - 1.5) * 0.26, -0.2, wfZ + 0.10);
-          drop.userData = { topY: -0.14, fallDist: 2.35, baseZ: wfZ + 0.10, speed: 0.60 + (i % 3) * 0.14, phase: i / 10 };
+          const drop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.11), foamMat);
+          drop.position.set(wfPos.wx + ((i % 4) - 1.5) * 0.26, -0.2, wfZ + 0.12);
+          drop.userData = { topY: -0.14, fallDist: 2.45, baseZ: wfZ + 0.12, speed: 0.60 + (i % 3) * 0.14, phase: i / 10 };
           root.add(drop);
           ctx.waterfallDrops.push(drop);
         }
         const mistMat = mkMat(0xf4fbff, 0.96, 0, { transparent: true, opacity: 0.56 });
         for (let i = 0; i < 8; i++) {
           const mp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), mistMat);
-          mp.position.set(wfPos.wx + (i - 3.5) * 0.18, -2.42, wfZ + 0.28);
-          mp.userData = { baseX: wfPos.wx + (i - 3.5) * 0.18, baseY: -2.48, phase: i / 8 };
+          mp.position.set(wfPos.wx + (i - 3.5) * 0.18, -2.52, wfZ + 0.30);
+          mp.userData = { baseX: wfPos.wx + (i - 3.5) * 0.18, baseY: -2.58, phase: i / 8 };
           root.add(mp);
           ctx.mistPuffs.push(mp);
         }
