@@ -7884,8 +7884,23 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 0;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+
+    .meal-recipe-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       gap: 12px;
-      padding: 18px;
+      padding: 14px 18px 18px;
+      flex: 1;
+    }
+
+    .recipe-book-scan-card {
+      margin-bottom: 16px;
+      border-left: 4px solid var(--accent);
     }
 
     .meal-kcal-badge {
@@ -8168,15 +8183,17 @@
     /* Recipe Photo Header, Star Ratings & Drag-and-Drop on Weekly Meal Plan */
     .meal-recipe-photo-wrap {
       position: relative;
-      height: 144px;
-      border-radius: 13px;
+      width: 100%;
+      height: 174px;
+      border-radius: 0;
       overflow: hidden;
       background: linear-gradient(135deg, rgba(168, 120, 88, 0.14), rgba(88, 114, 96, 0.14));
-      border: 1px solid var(--hairline);
-      margin-bottom: 10px;
+      border: none;
+      margin: 0;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .meal-recipe-photo {
@@ -9393,6 +9410,19 @@
       .meal-cooked-btn {
         padding: 4px 10px;
         font-size: 11.5px;
+      }
+      /* Mobile Recipes tab: single column + full-bleed top/side recipe images */
+      .meals-recipe-grid {
+        grid-template-columns: 1fr !important;
+      }
+      .meal-recipe-card {
+        padding: 0 !important;
+      }
+      .meal-recipe-photo-wrap {
+        height: 196px;
+      }
+      .meal-recipe-body {
+        padding: 12px 14px 14px;
       }
       .card .todo-item,
       .card .check-chip {
@@ -30557,6 +30587,304 @@
       return _tesseractPromise;
     }
 
+    function normalizeMealUnit(rawUnit) {
+      const u = String(rawUnit || '').toLowerCase().replace(/\.$/, '').trim();
+      if (!u) return 'pcs';
+      if (['g', 'gm', 'gms', 'gram', 'grams'].includes(u)) return 'g';
+      if (['kg', 'kgs', 'kilo', 'kilos', 'kilogram', 'kilograms'].includes(u)) return 'kg';
+      if (['ml', 'mls', 'millilitre', 'millilitres', 'milliliter', 'milliliters'].includes(u)) return 'ml';
+      if (['l', 'lt', 'ltr', 'litre', 'litres', 'liter', 'liters'].includes(u)) return 'l';
+      if (['tbsp', 'tbs', 'tablespoon', 'tablespoons'].includes(u)) return 'tbsp';
+      if (['tsp', 'teaspoon', 'teaspoons'].includes(u)) return 'tsp';
+      if (['cup', 'cups'].includes(u)) return 'cup';
+      if (['oz', 'ounce', 'ounces'].includes(u)) return 'oz';
+      if (['clove', 'cloves'].includes(u)) return 'clove';
+      if (['slice', 'slices'].includes(u)) return 'slice';
+      if (['loaf', 'loaves'].includes(u)) return 'loaf';
+      if (['tin', 'tins', 'can', 'cans'].includes(u)) return 'tin';
+      if (['pack', 'packs', 'packet', 'packets', 'pkt', 'bag', 'bags', 'punnet'].includes(u)) return 'pack';
+      if (['handful', 'handfuls', 'bunch', 'bunches', 'sprig', 'sprigs'].includes(u)) return 'handful';
+      if (['lb', 'lbs', 'pound', 'pounds'].includes(u)) return 'g';
+      return MEAL_UNITS.includes(u) ? u : 'pcs';
+    }
+
+    function parseFractionQty(rawStr) {
+      let s = String(rawStr || '').trim()
+        .replace(/½/g, ' 0.5').replace(/¼/g, ' 0.25').replace(/¾/g, ' 0.75')
+        .replace(/⅓/g, ' 0.33').replace(/⅔/g, ' 0.67').replace(/⅛/g, ' 0.125')
+        .replace(/–|—/g, '-').trim();
+      if (!s) return 0;
+      if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(s)) {
+        const [a, b] = s.split('-').map(x => parseFloat(x.trim()));
+        return (a + b) / 2;
+      }
+      const mixed = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+      if (mixed) return parseFloat(mixed[1]) + (parseFloat(mixed[2]) / Math.max(1, parseFloat(mixed[3])));
+      const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+      if (frac) return parseFloat(frac[1]) / Math.max(1, parseFloat(frac[2]));
+      const parts = s.split(/\s+/).map(Number).filter(n => !Number.isNaN(n));
+      if (parts.length > 1) return parts.reduce((acc, n) => acc + n, 0);
+      return parseFloat(s) || 0;
+    }
+
+    function roundSinglePortionQty(qty, unit) {
+      let q = Math.max(0, Number(qty) || 0);
+      let u = normalizeMealUnit(unit);
+      if (u === 'kg' && q > 0 && q < 0.5) { q = q * 1000; u = 'g'; }
+      if (u === 'l' && q > 0 && q < 0.5) { q = q * 1000; u = 'ml'; }
+      if (u === 'g' || u === 'ml') {
+        q = q >= 20 ? Math.round(q) : Math.max(1, Math.round(q * 2) / 2);
+      } else if (u === 'kg' || u === 'l') {
+        q = Math.max(0.1, Math.round(q * 100) / 100);
+      } else {
+        q = q >= 2 ? Math.round(q * 2) / 2 : Math.max(0.25, Math.round(q * 4) / 4);
+      }
+      return { qty: q, unit: u };
+    }
+
+    function guessRecipeCategory(name = '', body = '') {
+      const s = (String(name) + ' ' + String(body)).toLowerCase();
+      if (/\b(porridge|oatmeal|pancake|waffle|granola|omelette|scrambled|poached egg|toast|smoothie|breakfast|frittata|shakshuka|muesli)\b/.test(s)) return 'Breakfast';
+      if (/\b(cake|brownie|crumble|pudding|tart|pie|mousse|tiramisu|cheesecake|cookie|biscuit|dessert|custard|ice cream|panna cotta|flapjack|fudge)\b/.test(s)) return 'Pudding';
+      if (/\b(snack|energy ball|hummus|dip|popcorn|trail mix|protein ball|cracker)\b/.test(s)) return 'Snack';
+      if (/\b(salad|sandwich|wrap|soup|panini|bagel|pitta|quesadilla|jacket potato|lunch|bowl)\b/.test(s)) return 'Lunch';
+      return 'Dinner';
+    }
+
+    function parseCookbookTextToSingleServing(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      let name = '';
+      let originalServings = 1;
+      let prepMins = 20;
+
+      const fullText = lines.join('\n');
+      const srvMatch = fullText.match(/\b(?:serves|servings?|makes|portions?|feeds|for)\s*[:\-]?\s*(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+))?/i);
+      if (srvMatch) {
+        const a = parseFloat(srvMatch[1]) || 1;
+        const b = srvMatch[2] ? parseFloat(srvMatch[2]) : a;
+        originalServings = Math.max(1, Math.min(24, Math.round((a + b) / 2)));
+      }
+      const hrMatch = fullText.match(/\b(\d+)\s*(?:hr|hrs|hour|hours)\b/i);
+      const minMatch = fullText.match(/\b(\d+)\s*(?:min|mins|minute|minutes)\b/i);
+      if (hrMatch || minMatch) {
+        prepMins = (hrMatch ? parseInt(hrMatch[1], 10) * 60 : 0) + (minMatch ? parseInt(minMatch[1], 10) : 0);
+        if (prepMins <= 0 || prepMins > 600) prepMins = 25;
+      }
+
+      const ingLines = [];
+      const noteLines = [];
+      let mode = 'header'; // 'header' | 'ingredients' | 'method'
+      const unitTokenRx = /^(?:g|gm|gms|grams?|kg|kgs|kilos?|ml|mls|l|litres?|liters?|tbsp\.?|tbs|tablespoons?|tsp\.?|teaspoons?|cups?|oz|ounces?|lb|lbs|pounds?|cloves?|slices?|loaves?|loaf|tins?|cans?|packs?|packets?|handfuls?|bunch(?:es)?|sprigs?|pinch(?:es)?|medium|large|small)\b/i;
+
+      for (const rawLine of lines) {
+        const line = rawLine.replace(/^[•·▪▫*\-–—\u2022\u25CF]+\s*/, '').trim();
+        if (!line) continue;
+        if (/^ingredients?\b[:\s]*$/i.test(line)) { mode = 'ingredients'; continue; }
+        if (/^(?:method|instructions?|directions?|preparation|steps?|to make|how to make)\b[:\s]*$/i.test(line)) { mode = 'method'; continue; }
+        if (/^(?:serves|servings?|makes|prep|cook|total|time|calories|kcal|page\s*\d+)\b/i.test(line) && line.length < 48) {
+          continue;
+        }
+        if (!name && line.length >= 3 && line.length <= 72 && !/^\d/.test(line) && !/^page\b/i.test(line)) {
+          name = line.replace(/[:\-]+$/, '').trim();
+          continue;
+        }
+
+        // Detect numbered method steps or long instructional sentences
+        const looksLikeStep = /^(?:step\s*\d+|\d+[.)]\s+[A-Za-z]{3,})/i.test(line)
+          || (line.length > 72 && /\b(heat|preheat|cook|bake|stir|add|mix|chop|simmer|boil|serve|roast|fry|whisk|combine|season|pour|place|cover|drain)\b/i.test(line));
+        if (looksLikeStep) mode = 'method';
+
+        if (mode === 'method') {
+          noteLines.push(line);
+          continue;
+        }
+
+        // Try parsing ingredient: "<qty> <optional unit> <ingredient name>"
+        const m = line.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?|[½¼¾⅓⅔⅛]|\d+[½¼¾⅓⅔⅛])\s*([a-zA-Z.]+)?\s*(.*)$/);
+        if (m) {
+          let qty = parseFractionQty(m[1]);
+          let tok = (m[2] || '').trim();
+          let rest = (m[3] || '').trim();
+          let unit = 'pcs';
+
+          if (tok && unitTokenRx.test(tok)) {
+            if (/^(?:medium|large|small)$/i.test(tok)) {
+              unit = 'pcs';
+              rest = rest || tok;
+            } else if (/^(?:lb|lbs|pound|pounds)$/i.test(tok)) {
+              qty = qty * 454;
+              unit = 'g';
+            } else if (/^pinch/i.test(tok)) {
+              unit = 'tsp';
+              qty = Math.max(0.25, qty * 0.25);
+            } else {
+              unit = normalizeMealUnit(tok);
+            }
+          } else {
+            // Token is actually the first word of the ingredient name (e.g. "2 eggs", "1 red onion")
+            rest = [tok, rest].filter(Boolean).join(' ').trim();
+            unit = 'pcs';
+          }
+
+          // Strip trailing prep notes after comma/parentheses for cleaner matching while keeping name readable
+          const cleanIngName = rest.replace(/^of\s+/i, '').replace(/,.*$/, '').replace(/\(.*?\)/g, '').trim();
+          if (cleanIngName && cleanIngName.length >= 2 && qty > 0) {
+            const scaled = roundSinglePortionQty(qty / originalServings, unit);
+            const match = matchNutritionItem(cleanIngName);
+            ingLines.push({
+              id: uid(),
+              name: cleanIngName.charAt(0).toUpperCase() + cleanIngName.slice(1),
+              qty: scaled.qty,
+              unit: scaled.unit,
+              aisle: match?.aisle || 'Pantry & Tins',
+              kcalOverride: null
+            });
+            mode = 'ingredients';
+            continue;
+          }
+        }
+
+        if (mode === 'ingredients' && line.length <= 52 && !/[.!?]$/.test(line)) {
+          const cleanName = line.replace(/,.*$/, '').trim();
+          const match = matchNutritionItem(cleanName);
+          if (match) {
+            ingLines.push({
+              id: uid(),
+              name: cleanName.charAt(0).toUpperCase() + cleanName.slice(1),
+              qty: 1,
+              unit: 'pcs',
+              aisle: match.aisle || 'Pantry & Tins',
+              kcalOverride: null
+            });
+            continue;
+          }
+        }
+        noteLines.push(line);
+      }
+
+      const finalName = name || 'Scanned Cookbook Recipe';
+      return {
+        name: finalName,
+        category: guessRecipeCategory(finalName, fullText),
+        originalServings,
+        prepMins,
+        notes: noteLines.join('\n').slice(0, 1200),
+        ingredients: ingLines
+      };
+    }
+
+    function normalizeScannedRecipePayload(parsed) {
+      const origServ = Math.max(1, Math.min(24, Number(parsed?.originalServings) || 1));
+      const needsDivide = parsed?.alreadyScaledToOne === false && origServ > 1;
+      const rawIngs = Array.isArray(parsed?.ingredients) ? parsed.ingredients : [];
+      const cleanIngs = rawIngs
+        .map(it => {
+          const nm = String(it?.name || '').trim();
+          if (!nm) return null;
+          let q = Number(it?.qty);
+          if (!Number.isFinite(q) || q <= 0) q = parseFractionQty(it?.qty) || 1;
+          if (needsDivide) q = q / origServ;
+          const rounded = roundSinglePortionQty(q, it?.unit || 'pcs');
+          const m = matchNutritionItem(nm);
+          return {
+            id: uid(),
+            name: nm.charAt(0).toUpperCase() + nm.slice(1),
+            qty: rounded.qty,
+            unit: rounded.unit,
+            aisle: m?.aisle || it?.aisle || 'Pantry & Tins',
+            kcalOverride: null
+          };
+        })
+        .filter(Boolean);
+
+      const cat = MEAL_CATEGORIES.includes(parsed?.category)
+        ? parsed.category
+        : guessRecipeCategory(parsed?.name || '', parsed?.notes || '');
+
+      return {
+        name: String(parsed?.name || 'Scanned Cookbook Recipe').trim() || 'Scanned Cookbook Recipe',
+        category: cat,
+        originalServings: origServ,
+        prepMins: Math.max(0, Math.min(600, Math.round(Number(parsed?.prepMins) || 20))),
+        notes: String(parsed?.notes || '').trim(),
+        ingredients: cleanIngs
+      };
+    }
+
+    async function callAiRecipeExtractor({ dataUrl = '', rawText = '' }) {
+      const cfg = State.voiceCfg || defaultVoiceCfg();
+      const apiKey = String(cfg.parserApiKey || '').trim();
+      const endpoint = String(cfg.parserUrl || '').trim();
+      const model = String(cfg.parserModel || 'gemini-2.5-flash').trim();
+      if (!apiKey || !endpoint) throw new Error('NO_AI_KEY');
+
+      const sysPrompt = [
+        'You read cookbook recipe pages and convert them into a SINGLE-PORTION (1 serving) recipe JSON card.',
+        'Return ONLY valid JSON with no markdown fences, matching this exact schema:',
+        '{"name":"string","category":"Breakfast|Lunch|Dinner|Pudding|Snack","originalServings":4,"alreadyScaledToOne":true,"prepMins":25,"notes":"Concise step-by-step method for 1 portion","ingredients":[{"name":"Clean ingredient name","qty":125,"unit":"g"}]}',
+        'Rules:',
+        '1. Detect how many servings the recipe in the book makes and set originalServings to that integer (default 1 if not stated).',
+        '2. Divide EVERY ingredient quantity by originalServings so the returned ingredients list is for EXACTLY 1 SINGLE PORTION, and set alreadyScaledToOne: true.',
+        '3. Use ONLY these units: g, kg, ml, l, tbsp, tsp, cup, pcs, loaf, slice, tin, clove, pack, handful, oz. Convert small kg/l (<0.5) to g/ml and pounds/lb to g.',
+        '4. Use clean standard food names (e.g. "Chicken breast", "Olive oil", "Garlic", "Cheddar cheese") so calorie estimation matches accurately.'
+      ].join('\n');
+
+      const userContent = dataUrl
+        ? [
+            { type: 'text', text: 'Read this recipe photo from a cookbook and return the single-portion (1 serving) JSON recipe card.' },
+            { type: 'image_url', image_url: { url: dataUrl } }
+          ]
+        : `Convert this scanned cookbook recipe text into a single-portion (1 serving) JSON recipe card:\n\n${rawText}`;
+
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: userContent }
+          ]
+        })
+      });
+      if (!resp.ok) {
+        const errTxt = await resp.text().catch(() => '');
+        throw new Error(`AI_HTTP_${resp.status}: ${errTxt.slice(0, 120)}`);
+      }
+      const data = await resp.json();
+      const rawContent = data?.choices?.[0]?.message?.content || '';
+      const cleaned = String(rawContent).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('AI_INVALID_JSON');
+      const parsed = JSON.parse(jsonMatch[0]);
+      return normalizeScannedRecipePayload(parsed);
+    }
+
+    function createSinglePortionRecipeFromScan(parsed, meals) {
+      const normalized = normalizeScannedRecipePayload(parsed);
+      const saved = {
+        id: uid(),
+        name: normalized.name,
+        category: normalized.category,
+        servings: 1,
+        prepMins: normalized.prepMins,
+        rating: 0,
+        image: '',
+        notes: normalized.notes,
+        ingredients: normalized.ingredients.length ? normalized.ingredients : [
+          { id: uid(), name: 'Main ingredient', qty: 100, unit: 'g', aisle: 'Produce', kcalOverride: null }
+        ],
+        updated_at: nowIso()
+      };
+      meals.recipes.unshift(saved);
+      const cal = computeRecipeCalories(saved);
+      return { recipe: saved, cal, originalServings: normalized.originalServings };
+    }
+
     const MealsUI = {
       tab: 'plan',                 // 'plan' | 'recipes' | 'shopping' | 'cupboards'
       weekKey: getMealsWeekMonday(toDateKey()),
@@ -30579,7 +30907,18 @@
       receiptError: '',
       receiptRawText: '',
       receiptShowPaste: false,
-      receiptItems: []
+      receiptItems: [],
+      bookScanOpen: false,
+      bookScanImg: '',
+      bookScanStatus: '',          // '' | 'scanning' | 'done' | 'error'
+      bookScanProgress: 0,
+      bookScanStage: '',
+      bookScanError: '',
+      bookScanRawText: '',
+      bookScanShowPaste: false,
+      bookScanResultId: null,
+      bookScanOriginalServings: 1,
+      bookScanEngine: ''
     };
 
     function ensureMealsWeekPlan(weekKey) {
@@ -31059,8 +31398,14 @@
           ${filteredRecipes.length === 0 ? `
             <section class="card" style="text-align:center; padding:34px 18px;">
               <h3 class="card-title" style="margin-bottom:6px;">No matching recipes</h3>
-              <p class="card-sub" style="margin-bottom:14px;">Try another star rating or category filter, or create a new recipe.</p>
-              <button type="button" class="btn btn-primary" id="meal-empty-new-rcp">+ New recipe</button>
+              <p class="card-sub" style="margin-bottom:14px;">Try another star rating or category filter, create a new recipe, or snap one from a cookbook.</p>
+              <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                <label class="btn" style="cursor:pointer; margin:0;">
+                  &#128247; Scan from book
+                  <input type="file" accept="image/*" capture="environment" data-book-scan-input style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-primary" id="meal-empty-new-rcp">+ New recipe</button>
+              </div>
             </section>
           ` : `
             <div class="meals-recipe-grid">
@@ -31071,77 +31416,79 @@
                 const defaultSlot = slotMap[r.category] || 'dinner';
                 return `
                   <article class="card meal-recipe-card ${reveal}" style="--stagger:${Math.min(idx, 6)}">
-                    <div>
-                      <!-- Recipe Photo Header (Upload / Change / Remove right on card) -->
-                      <div class="meal-recipe-photo-wrap">
-                        ${r.image
-                          ? `<img class="meal-recipe-photo" src="${r.image}" alt="${esc(r.name)}" />`
-                          : `<div style="text-align:center; color:var(--ink-muted); font-size:12px; opacity:0.8;">
-                               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="display:block; margin:0 auto 4px; opacity:0.55;"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                               <span>Add a dish photo</span>
-                             </div>`}
-                        <div class="meal-photo-overlay-actions">
-                          <label class="meal-photo-btn" style="cursor:pointer;">
-                            ${r.image ? 'Change' : '+ Photo'}
-                            <input type="file" accept="image/*" data-rcp-photo-upload="${esc(r.id)}" style="display:none;" />
-                          </label>
-                          ${r.image ? `<button type="button" class="meal-photo-btn" data-rcp-photo-rm="${esc(r.id)}" title="Remove photo">&times;</button>` : ''}
-                        </div>
+                    <!-- Recipe Photo Header (Flush to top, left & right edges — no borders) -->
+                    <div class="meal-recipe-photo-wrap">
+                      ${r.image
+                        ? `<img class="meal-recipe-photo" src="${r.image}" alt="${esc(r.name)}" />`
+                        : `<div style="text-align:center; color:var(--ink-muted); font-size:12px; opacity:0.8;">
+                             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="display:block; margin:0 auto 4px; opacity:0.55;"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                             <span>Add a dish photo</span>
+                           </div>`}
+                      <div class="meal-photo-overlay-actions">
+                        <label class="meal-photo-btn" style="cursor:pointer;">
+                          ${r.image ? 'Change' : '+ Photo'}
+                          <input type="file" accept="image/*" data-rcp-photo-upload="${esc(r.id)}" style="display:none;" />
+                        </label>
+                        ${r.image ? `<button type="button" class="meal-photo-btn" data-rcp-photo-rm="${esc(r.id)}" title="Remove photo">&times;</button>` : ''}
                       </div>
-
-                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-                        <span class="meal-cat-pill">${esc(r.category || 'Dinner')}</span>
-                        <span class="meal-kcal-badge tabular">${Fmt.number(c.perServingKcal)} kcal</span>
-                      </div>
-
-                      <h3 class="card-title" style="font-size:19px; margin-bottom:4px;">${esc(r.name)}</h3>
-
-                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:9px;">
-                        <span class="card-sub tabular">${formatServingsLabel(r.servings || 1)} serving${r.prepMins ? ` &middot; ${r.prepMins} mins` : ''}</span>
-                        ${renderStarsHtml(r.rating, 'data-rcp-star', r.id)}
-                      </div>
-
-                      <div style="display:flex; flex-direction:column; gap:3px; font-size:12.5px;" class="tabular">
-                        ${c.breakdown.slice(0, 5).map(b => `
-                          <div style="display:flex; justify-content:space-between; gap:6px; color:var(--ink-secondary);">
-                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(formatShopQty(b.ing.qty, b.ing.unit))} ${esc(b.ing.name)}</span>
-                            <span style="color:var(--ink-muted); flex-shrink:0;">${b.kcal} kcal</span>
-                          </div>
-                        `).join('')}
-                        ${c.breakdown.length > 5 ? `<div class="card-sub" style="font-size:11.5px;">+${c.breakdown.length - 5} more ingredients</div>` : ''}
-                      </div>
-
-                      ${isPickingDay ? (() => {
-                        const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-                        const todayDowIdx = (parseDateKey(todayKey).getDay() + 6) % 7;
-                        return `
-                          <form class="meal-quick-plan-pop" data-rcp-plan-submit="${esc(r.id)}">
-                            <div style="font-size:11.5px; font-weight:800; color:var(--ink);">
-                              Add to this week (${esc(r.category || 'Dinner')}):
-                            </div>
-                            <select class="select" name="dayIdx" style="padding:5px 8px; font-size:12.5px;" aria-label="Choose day of the week">
-                              ${weekdayNames.map((dayName, dIdx) => `<option value="${dIdx}" ${dIdx === todayDowIdx ? 'selected' : ''}>${dayName}</option>`).join('')}
-                            </select>
-                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                              <label style="font-size:11.5px; color:var(--ink-muted); font-weight:700;">Servings:</label>
-                              <div style="display:flex; align-items:center; gap:4px;">
-                                ${[1, 2, 2.5].map(p => `<button type="button" class="btn btn-sm" data-preset-srv="${p}" style="padding:2px 6px; font-size:10.5px;">${p}&times;</button>`).join('')}
-                                <input class="input tabular" type="number" name="servings" min="0.5" max="20" step="0.5" value="1" style="width:58px; padding:4px 6px; font-size:12px;" />
-                              </div>
-                            </div>
-                            <div style="display:flex; justify-content:flex-end; gap:6px;">
-                              <button type="button" class="btn btn-sm btn-ghost" id="meal-qplan-cancel" style="padding:4px 9px;">Close</button>
-                              <button type="submit" class="btn btn-sm btn-primary" style="padding:4px 10px;">Add</button>
-                            </div>
-                          </form>`;
-                      })() : ''}
                     </div>
 
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:10px; border-top:1px solid var(--hairline); flex-wrap:wrap;">
-                      <button type="button" class="btn btn-sm btn-primary" data-meal-quick-plan="${esc(r.id)}">+ Add to week</button>
-                      <div style="display:flex; gap:4px;">
-                        <button type="button" class="btn btn-sm" data-meal-edit-recipe="${esc(r.id)}">Edit</button>
-                        <button type="button" class="todo-icon-btn" data-meal-del-recipe="${esc(r.id)}" title="Delete recipe" aria-label="Delete ${esc(r.name)}">&times;</button>
+                    <div class="meal-recipe-body">
+                      <div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                          <span class="meal-cat-pill">${esc(r.category || 'Dinner')}</span>
+                          <span class="meal-kcal-badge tabular">${Fmt.number(c.perServingKcal)} kcal</span>
+                        </div>
+
+                        <h3 class="card-title" style="font-size:19px; margin-bottom:4px;">${esc(r.name)}</h3>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:9px;">
+                          <span class="card-sub tabular">${formatServingsLabel(r.servings || 1)} serving${r.prepMins ? ` &middot; ${r.prepMins} mins` : ''}</span>
+                          ${renderStarsHtml(r.rating, 'data-rcp-star', r.id)}
+                        </div>
+
+                        <div style="display:flex; flex-direction:column; gap:3px; font-size:12.5px;" class="tabular">
+                          ${c.breakdown.slice(0, 5).map(b => `
+                            <div style="display:flex; justify-content:space-between; gap:6px; color:var(--ink-secondary);">
+                              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(formatShopQty(b.ing.qty, b.ing.unit))} ${esc(b.ing.name)}</span>
+                              <span style="color:var(--ink-muted); flex-shrink:0;">${b.kcal} kcal</span>
+                            </div>
+                          `).join('')}
+                          ${c.breakdown.length > 5 ? `<div class="card-sub" style="font-size:11.5px;">+${c.breakdown.length - 5} more ingredients</div>` : ''}
+                        </div>
+
+                        ${isPickingDay ? (() => {
+                          const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+                          const todayDowIdx = (parseDateKey(todayKey).getDay() + 6) % 7;
+                          return `
+                            <form class="meal-quick-plan-pop" data-rcp-plan-submit="${esc(r.id)}">
+                              <div style="font-size:11.5px; font-weight:800; color:var(--ink);">
+                                Add to this week (${esc(r.category || 'Dinner')}):
+                              </div>
+                              <select class="select" name="dayIdx" style="padding:5px 8px; font-size:12.5px;" aria-label="Choose day of the week">
+                                ${weekdayNames.map((dayName, dIdx) => `<option value="${dIdx}" ${dIdx === todayDowIdx ? 'selected' : ''}>${dayName}</option>`).join('')}
+                              </select>
+                              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                                <label style="font-size:11.5px; color:var(--ink-muted); font-weight:700;">Servings:</label>
+                                <div style="display:flex; align-items:center; gap:4px;">
+                                  ${[1, 2, 2.5].map(p => `<button type="button" class="btn btn-sm" data-preset-srv="${p}" style="padding:2px 6px; font-size:10.5px;">${p}&times;</button>`).join('')}
+                                  <input class="input tabular" type="number" name="servings" min="0.5" max="20" step="0.5" value="1" style="width:58px; padding:4px 6px; font-size:12px;" />
+                                </div>
+                              </div>
+                              <div style="display:flex; justify-content:flex-end; gap:6px;">
+                                <button type="button" class="btn btn-sm btn-ghost" id="meal-qplan-cancel" style="padding:4px 9px;">Close</button>
+                                <button type="submit" class="btn btn-sm btn-primary" style="padding:4px 10px;">Add</button>
+                              </div>
+                            </form>`;
+                        })() : ''}
+                      </div>
+
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:10px; border-top:1px solid var(--hairline); flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-primary" data-meal-quick-plan="${esc(r.id)}">+ Add to plan</button>
+                        <div style="display:flex; gap:4px;">
+                          <button type="button" class="btn btn-sm" data-meal-edit-recipe="${esc(r.id)}">Edit</button>
+                          <button type="button" class="todo-icon-btn" data-meal-del-recipe="${esc(r.id)}" title="Delete recipe" aria-label="Delete ${esc(r.name)}">&times;</button>
+                        </div>
                       </div>
                     </div>
                   </article>`;
@@ -31554,6 +31901,74 @@
       }
 
       /* ======================================================================
+         COOKBOOK PHOTO SCANNER CARD (AUTO-GENERATES 1-PORTION RECIPE CARD)
+         ====================================================================== */
+      let bookScannerHtml = '';
+      if (MealsUI.bookScanOpen && MealsUI.tab === 'recipes') {
+        const scannedRecipe = MealsUI.bookScanResultId ? meals.recipes.find(r => r.id === MealsUI.bookScanResultId) : null;
+        const scannedCal = scannedRecipe ? (recipeCalCache.get(scannedRecipe.id) || computeRecipeCalories(scannedRecipe)) : null;
+        bookScannerHtml = `
+          <section class="card recipe-book-scan-card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <div>
+                <h2 class="card-title">Scan recipe from a book</h2>
+                <div class="card-sub">Snap a photo of any cookbook page — ingredients automatically scale down to a <strong>1-portion recipe card</strong> with calories calculated.</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="meal-book-scan-close">Close</button>
+            </div>
+
+            <div class="receipt-preview-row" style="margin-bottom:${MealsUI.bookScanShowPaste ? '10px' : '0'};">
+              ${MealsUI.bookScanImg ? `<img class="receipt-thumb" src="${MealsUI.bookScanImg}" alt="Scanned cookbook page" />` : ''}
+              <div style="flex:1; min-width:200px;">
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <label class="btn btn-sm btn-primary" style="cursor:pointer; margin:0;">
+                    &#128247; ${MealsUI.bookScanImg ? 'Scan another page' : 'Take / choose recipe photo'}
+                    <input type="file" accept="image/*" capture="environment" data-book-scan-input style="display:none;" />
+                  </label>
+                  <button type="button" class="btn btn-sm" id="meal-book-scan-toggle-paste">
+                    ${MealsUI.bookScanShowPaste ? 'Hide text paste' : 'Paste recipe text'}
+                  </button>
+                </div>
+
+                ${MealsUI.bookScanStatus === 'scanning' ? `
+                  <div style="margin-top:8px;">
+                    <div class="card-sub tabular" id="meal-book-scan-stage" style="font-size:12px; font-weight:700; color:var(--accent);">
+                      ${esc(MealsUI.bookScanStage || 'Reading cookbook page…')} ${MealsUI.bookScanProgress ? MealsUI.bookScanProgress + '%' : ''}
+                    </div>
+                    <div class="receipt-progress-track">
+                      <div class="receipt-progress-fill" id="meal-book-scan-fill" style="width:${Math.max(8, MealsUI.bookScanProgress || 15)}%; background:var(--accent);"></div>
+                    </div>
+                  </div>
+                ` : MealsUI.bookScanStatus === 'done' && scannedRecipe ? `
+                  <div style="margin-top:9px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                    <div style="font-size:12.5px; color:#245a3d; font-weight:700;">
+                      &#10003; Created <strong>${esc(scannedRecipe.name)}</strong> (1 serving${MealsUI.bookScanOriginalServings > 1 ? `, scaled from ${MealsUI.bookScanOriginalServings}` : ''} &middot; ${Fmt.number(scannedCal?.perServingKcal || 0)} kcal)
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-sm" id="meal-book-scan-edit" data-meal-edit-recipe="${esc(scannedRecipe.id)}">Edit recipe</button>
+                      ${MealsUI.bookScanImg ? `<button type="button" class="btn btn-sm btn-ghost" id="meal-book-scan-use-photo">Use photo as cover</button>` : ''}
+                    </div>
+                  </div>
+                ` : MealsUI.bookScanStatus === 'error' ? `
+                  <div style="margin-top:8px; font-size:12.5px; color:var(--danger); font-weight:700;">
+                    ${esc(MealsUI.bookScanError || 'Could not read the photo clearly — try a closer shot in good light, or paste the recipe text below.')}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            ${MealsUI.bookScanShowPaste ? `
+              <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+                <textarea class="input" id="meal-book-scan-paste-txt" rows="5" placeholder="Paste recipe text (e.g. from iPhone Live Text):&#10;Honey Garlic Salmon&#10;Serves 4 · 25 mins&#10;Ingredients:&#10;600g salmon fillets&#10;2 tbsp honey&#10;3 cloves garlic...">${esc(MealsUI.bookScanRawText || '')}</textarea>
+                <div style="display:flex; justify-content:flex-end;">
+                  <button type="button" class="btn btn-sm btn-primary" id="meal-book-scan-parse-paste">Create 1-portion recipe card</button>
+                </div>
+              </div>
+            ` : ''}
+          </section>`;
+      }
+
+      /* ======================================================================
          FULL PAGE SHELL
          ====================================================================== */
       const cupAlertsCount = shop.cupEval.statuses.filter(s => s.isExpired || s.needsRestock).length;
@@ -31573,6 +31988,12 @@
           </div>
 
           <div class="fin-cta-group">
+            ${MealsUI.tab === 'recipes' ? `
+              <label class="btn" id="meal-btn-scan-book" style="cursor:pointer; margin:0;" title="Take a photo of a recipe in a cookbook to auto-generate a 1-portion recipe card">
+                &#128247; Scan from book
+                <input type="file" accept="image/*" capture="environment" data-book-scan-input style="display:none;" />
+              </label>
+            ` : ''}
             <button type="button" class="btn btn-primary" id="meal-btn-new-recipe">+ New recipe</button>
           </div>
         </div>
@@ -31591,6 +32012,7 @@
 
         ${recipeEditorHtml}
         ${viewerHtml}
+        ${bookScannerHtml}
         ${receiptScannerHtml}
         ${tabContentHtml}
       `;
@@ -32344,6 +32766,164 @@
         Store.save();
         renderMealsPage(root, false);
         toast(`Restocked ${res.total} ${res.total === 1 ? 'item' : 'items'} into your Cupboards!`);
+      });
+
+      // Cookbook Photo Scanner -> Auto-generate Single-Portion (1 Serving) Recipe Card
+      const runCookbookPhotoScan = async (file) => {
+        if (!file) return;
+        MealsUI.tab = 'recipes';
+        MealsUI.bookScanOpen = true;
+        MealsUI.bookScanStatus = 'scanning';
+        MealsUI.bookScanProgress = 12;
+        MealsUI.bookScanStage = 'Preparing cookbook photo…';
+        MealsUI.bookScanError = '';
+        MealsUI.bookScanResultId = null;
+        renderMealsPage(root, false);
+
+        const setScanProgress = (pct, stageText) => {
+          MealsUI.bookScanProgress = pct;
+          MealsUI.bookScanStage = stageText;
+          const fill = document.getElementById('meal-book-scan-fill');
+          if (fill) fill.style.width = Math.max(8, pct) + '%';
+          const lbl = document.getElementById('meal-book-scan-stage');
+          if (lbl) lbl.textContent = `${stageText}${pct ? ' ' + pct + '%' : ''}`;
+        };
+
+        try {
+          const dataUrl = await compressImageFile(file, 1400, 0.86);
+          MealsUI.bookScanImg = dataUrl;
+          renderMealsPage(root, false);
+
+          let parsed = null;
+          let engine = 'ocr';
+
+          // 1) Try multimodal Vision AI first if user has an AI key configured in Settings
+          const hasAiKey = Boolean(String(State.voiceCfg?.parserApiKey || '').trim() && String(State.voiceCfg?.parserUrl || '').trim());
+          if (hasAiKey) {
+            setScanProgress(38, 'AI reading recipe & scaling to 1 portion…');
+            try {
+              parsed = await callAiRecipeExtractor({ dataUrl });
+              engine = 'ai';
+            } catch (aiErr) {
+              console.warn('Vision AI recipe scan failed, falling back to browser OCR:', aiErr);
+            }
+          }
+
+          // 2) Fallback: Built-in Tesseract.js OCR -> Text AI (if key set) or Local Cookbook Parser
+          if (!parsed || !parsed.ingredients || parsed.ingredients.length === 0) {
+            setScanProgress(20, 'Scanning recipe text locally…');
+            const Tesseract = await loadTesseractOcr();
+            const ocrRes = await Tesseract.recognize(dataUrl, 'eng', {
+              logger: (m) => {
+                if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  const pct = Math.max(22, Math.min(92, 22 + Math.round(m.progress * 70)));
+                  setScanProgress(pct, 'Reading cookbook page…');
+                }
+              }
+            });
+            const rawText = String(ocrRes?.data?.text || '').trim();
+            MealsUI.bookScanRawText = rawText;
+
+            if (rawText && hasAiKey) {
+              setScanProgress(94, 'AI converting to 1-portion recipe…');
+              try {
+                parsed = await callAiRecipeExtractor({ rawText });
+                engine = 'ai';
+              } catch { /* fall through to local parser */ }
+            }
+            if (!parsed || !parsed.ingredients || parsed.ingredients.length === 0) {
+              parsed = parseCookbookTextToSingleServing(rawText);
+              engine = 'ocr';
+            }
+          }
+
+          if (!parsed || (!parsed.ingredients.length && (!MealsUI.bookScanRawText || MealsUI.bookScanRawText.length < 10))) {
+            MealsUI.bookScanStatus = 'error';
+            MealsUI.bookScanShowPaste = true;
+            MealsUI.bookScanError = 'Could not read ingredients clearly from that photo. Try a closer, well-lit shot or paste the recipe text below.';
+            renderMealsPage(root, false);
+            return;
+          }
+
+          const created = createSinglePortionRecipeFromScan(parsed, meals);
+          MealsUI.recipeFilter = 'All';
+          MealsUI.starFilter = 'all';
+          MealsUI.recipeSearch = '';
+          MealsUI.bookScanStatus = 'done';
+          MealsUI.bookScanProgress = 100;
+          MealsUI.bookScanResultId = created.recipe.id;
+          MealsUI.bookScanOriginalServings = created.originalServings;
+          MealsUI.bookScanEngine = engine;
+          Store.save();
+          renderMealsPage(root, false);
+          toast(`Created "${created.recipe.name}" (1 portion${created.originalServings > 1 ? `, scaled from ${created.originalServings}` : ''} · ${Fmt.number(created.cal.perServingKcal)} kcal)`);
+        } catch (err) {
+          MealsUI.bookScanStatus = 'error';
+          MealsUI.bookScanShowPaste = true;
+          MealsUI.bookScanError = 'Photo scanning needs an internet connection on first use. You can paste recipe text below to create a 1-portion card offline.';
+          renderMealsPage(root, false);
+        }
+      };
+
+      root.querySelectorAll('[data-book-scan-input]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) runCookbookPhotoScan(file);
+        });
+      });
+
+      document.getElementById('meal-book-scan-close')?.addEventListener('click', () => {
+        MealsUI.bookScanOpen = false;
+        MealsUI.bookScanStatus = '';
+        MealsUI.bookScanProgress = 0;
+        MealsUI.bookScanError = '';
+        renderMealsPage(root, false);
+      });
+
+      document.getElementById('meal-book-scan-toggle-paste')?.addEventListener('click', () => {
+        MealsUI.bookScanShowPaste = !MealsUI.bookScanShowPaste;
+        renderMealsPage(root, false);
+      });
+
+      document.getElementById('meal-book-scan-use-photo')?.addEventListener('click', () => {
+        const r = meals.recipes.find(x => x.id === MealsUI.bookScanResultId);
+        if (!r || !MealsUI.bookScanImg) return;
+        r.image = MealsUI.bookScanImg;
+        r.updated_at = nowIso();
+        Store.save();
+        renderMealsPage(root, false);
+        toast(`Added cover photo to "${r.name}"`);
+      });
+
+      document.getElementById('meal-book-scan-parse-paste')?.addEventListener('click', async () => {
+        const rawText = String(document.getElementById('meal-book-scan-paste-txt')?.value || '').trim();
+        if (!rawText) { toast('Paste some recipe text first'); return; }
+        MealsUI.bookScanRawText = rawText;
+        MealsUI.bookScanStatus = 'scanning';
+        MealsUI.bookScanProgress = 50;
+        MealsUI.bookScanStage = 'Creating 1-portion recipe…';
+        renderMealsPage(root, false);
+
+        let parsed = null;
+        const hasAiKey = Boolean(String(State.voiceCfg?.parserApiKey || '').trim() && String(State.voiceCfg?.parserUrl || '').trim());
+        if (hasAiKey) {
+          try { parsed = await callAiRecipeExtractor({ rawText }); } catch {}
+        }
+        if (!parsed || !parsed.ingredients.length) {
+          parsed = parseCookbookTextToSingleServing(rawText);
+        }
+        const created = createSinglePortionRecipeFromScan(parsed, meals);
+        MealsUI.recipeFilter = 'All';
+        MealsUI.starFilter = 'all';
+        MealsUI.recipeSearch = '';
+        MealsUI.bookScanStatus = 'done';
+        MealsUI.bookScanProgress = 100;
+        MealsUI.bookScanShowPaste = false;
+        MealsUI.bookScanResultId = created.recipe.id;
+        MealsUI.bookScanOriginalServings = created.originalServings;
+        Store.save();
+        renderMealsPage(root, false);
+        toast(`Created "${created.recipe.name}" (1 portion · ${Fmt.number(created.cal.perServingKcal)} kcal)`);
       });
 
       // Receipt Scanner Open / Close / Photo OCR / Paste Text / Apply to Cupboards
