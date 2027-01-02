@@ -21519,7 +21519,8 @@
       hideCompleted: false,
       editingId: null,
       cleaningTab: 'all', // 'all' | 'daily' | 'weekly' | 'monthly' | 'seasonally' | 'yearly'
-      showAddCleaning: false
+      showAddCleaning: false,
+      showCleaningUnderEverything: false
     };
 
     function formatTodoDueLabel(dueDate, todayKey) {
@@ -21535,6 +21536,7 @@
 
     function renderTodoPage(root, animateEntrance = true) {
       const reveal = animateEntrance ? 'reveal-card' : '';
+      if (animateEntrance) TodoUI.showCleaningUnderEverything = false;
       const todayDate = new Date();
       const todayKey = toDateKey(todayDate);
       const tomorrowKey = toDateKey(new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() + 1));
@@ -21717,7 +21719,10 @@
               <h2 class="card-title" style="font-size:24px;">Keeping a clean home</h2>
               <div class="card-sub tabular">Tasks automatically reset at the end of each cycle · ${cleaningTasks.length - totalCleaningOpenAll} of ${cleaningTasks.length} complete</div>
             </div>
-            <button type="button" class="btn btn-sm btn-primary" id="clean-toggle-add">+ Add task</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${TodoUI.activeList === 'everything' && TodoUI.showCleaningUnderEverything ? `<button type="button" class="btn btn-sm btn-ghost" id="clean-hide-under-all">Hide</button>` : ''}
+              <button type="button" class="btn btn-sm btn-primary" id="clean-toggle-add">+ Add task</button>
+            </div>
           </div>
 
           ${TodoUI.showAddCleaning ? `
@@ -21948,8 +21953,8 @@
               </section>
             ` : ''}
 
-            <!-- SEPARATE CLEANING ROUTINE CARD UNDERNEATH TASKS (Shown on Everything, Due today & Cleaning; hidden on specific custom lists) -->
-            ${(isSmartView || TodoUI.activeList === 'cleaning') ? cleaningCardHtml : ''}
+            <!-- SEPARATE CLEANING ROUTINE CARD UNDERNEATH TASKS (Always shown on Cleaning & Due today; on Everything only when an incomplete cleaning reminder is clicked) -->
+            ${(TodoUI.activeList === 'cleaning' || TodoUI.activeList === 'due-today' || (TodoUI.activeList === 'everything' && TodoUI.showCleaningUnderEverything)) ? cleaningCardHtml : ''}
           </div>
         </div>
       `;
@@ -21959,6 +21964,8 @@
         const pick = () => {
           TodoUI.activeList = el.dataset.selectList;
           TodoUI.editingId = null;
+          TodoUI.showCleaningUnderEverything = false;
+          if (TodoUI.activeList === 'cleaning') TodoUI.cleaningTab = 'all';
           renderTodoPage(root, false);
         };
         el.addEventListener('click', pick);
@@ -22132,10 +22139,16 @@
       root.querySelectorAll('[data-jump-clean-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           TodoUI.cleaningTab = btn.dataset.jumpCleanTab;
+          if (TodoUI.activeList === 'everything') TodoUI.showCleaningUnderEverything = true;
           renderTodoPage(root, false);
           const cardEl = document.getElementById('cleaning-home-card');
           if (cardEl) cardEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
         });
+      });
+
+      document.getElementById('clean-hide-under-all')?.addEventListener('click', () => {
+        TodoUI.showCleaningUnderEverything = false;
+        renderTodoPage(root, false);
       });
 
       root.querySelectorAll('[data-clean-tab]').forEach(btn => {
