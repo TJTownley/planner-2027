@@ -21948,8 +21948,8 @@
               </section>
             ` : ''}
 
-            <!-- SEPARATE CLEANING ROUTINE CARD UNDERNEATH TASKS -->
-            ${cleaningCardHtml}
+            <!-- SEPARATE CLEANING ROUTINE CARD UNDERNEATH TASKS (Shown on Everything, Due today & Cleaning; hidden on specific custom lists) -->
+            ${(isSmartView || TodoUI.activeList === 'cleaning') ? cleaningCardHtml : ''}
           </div>
         </div>
       `;
