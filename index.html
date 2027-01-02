@@ -7919,12 +7919,19 @@
     .meal-cat-pill {
       display: inline-flex;
       align-items: center;
-      padding: 2px 9px;
+      gap: 5px;
+      padding: 3px 10px;
       border-radius: var(--radius-pill);
       font-size: 11px;
       font-weight: 800;
       background: rgba(0, 0, 0, 0.06);
       color: var(--ink-secondary);
+      letter-spacing: 0.015em;
+    }
+    .meal-cat-pill[style*="--meal-cat-col"] {
+      background: var(--meal-cat-col);
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.16);
     }
 
     .meal-ing-row-edit {
@@ -11834,13 +11841,13 @@
         gap: 5px;
       }
       .journal-month-label {
-        display: block !important;
+        display: flex !important;
         font-size: 11px;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.05em;
         color: var(--ink-muted);
-        padding-left: 2px;
+        padding: 4px 2px 2px;
       }
       .journal-month-items {
         display: flex !important;
@@ -11894,12 +11901,68 @@
       align-items: center;
       gap: 3px;
     }
-    .journal-month-group,
-    .journal-month-items {
-      display: contents;
+    .journal-month-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
     }
     .journal-month-label {
-      display: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 4px 6px 2px;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: color 0.14s ease;
+    }
+    .journal-month-label:hover {
+      color: var(--ink);
+    }
+    .journal-month-label-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .journal-month-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.07);
+      color: var(--ink-secondary);
+    }
+    .journal-month-items {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .journal-month-group.is-collapsed .journal-month-items {
+      display: none !important;
+    }
+    [data-theme="dynamic"][data-solar-stage="evening"] .journal-month-label,
+    [data-theme="dynamic"][data-solar-stage="night"] .journal-month-label {
+      color: rgba(245, 240, 232, 0.78);
+    }
+    [data-theme="dynamic"][data-solar-stage="evening"] .journal-month-label:hover,
+    [data-theme="dynamic"][data-solar-stage="night"] .journal-month-label:hover {
+      color: #ffffff;
+    }
+    [data-theme="dynamic"][data-solar-stage="evening"] .journal-month-count,
+    [data-theme="dynamic"][data-solar-stage="night"] .journal-month-count {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fdf8ef;
     }
 
     @keyframes tripCardInRight {
@@ -28860,6 +28923,8 @@
 
     const JournalUI = {
       selectedId: null,
+      lastVisitDate: null,
+      collapsedMonths: {},
       showReminderCfg: false,
       isDictating: false,
       showVideoPanel: false,
@@ -28966,14 +29031,26 @@
       }
       const jMeta = State.data.journalMeta;
       const entries = [...State.data.journal].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+      const todayKey = toDateKey();
 
-      if (JournalUI.selectedId && !entries.some(e => e.id === JournalUI.selectedId)) {
+      // On fresh visit or new day, default to today's entry if one exists, otherwise a fresh blank entry for today
+      if (animateEntrance || JournalUI.lastVisitDate !== todayKey) {
+        JournalUI.lastVisitDate = todayKey;
         JournalUI.selectedId = null;
       }
-      if (!JournalUI.selectedId && entries.length) {
-        JournalUI.selectedId = entries[0].id;
+
+      if (JournalUI.selectedId && JournalUI.selectedId !== '__blank_today__' && !entries.some(e => e.id === JournalUI.selectedId)) {
+        JournalUI.selectedId = null;
       }
-      const activeEntry = entries.find(e => e.id === JournalUI.selectedId) || null;
+      if (!JournalUI.selectedId) {
+        const todayEntry = entries.find(e => toDateKey(new Date(e.created_at || 0)) === todayKey);
+        JournalUI.selectedId = todayEntry ? todayEntry.id : '__blank_today__';
+      }
+
+      const isBlankDraft = JournalUI.selectedId === '__blank_today__';
+      let activeEntry = isBlankDraft
+        ? { id: '__blank_today__', created_at: nowIso(), updated_at: nowIso(), body: '', prompts: [], videoNotes: [], _isDraft: true }
+        : (entries.find(e => e.id === JournalUI.selectedId) || null);
 
       const formatEntryStamp = (iso) => {
         if (!iso) return '';
@@ -29009,7 +29086,56 @@
 
       const reminderDisplay = Fmt.time24ToDisplay(jMeta.reminderTime || '20:30');
       const activeDateKey = activeEntry ? toDateKey(new Date(activeEntry.created_at || Date.now())) : null;
-      const daySiteNotes = activeEntry && activeDateKey ? collectSiteNotesForDate(activeDateKey) : [];
+      const daySiteNotes = (activeEntry && !activeEntry._isDraft && activeDateKey) ? collectSiteNotesForDate(activeDateKey) : [];
+
+      const buildJournalSidebarHtml = (listEntries, curActiveId) => {
+        if (!listEntries.length) {
+          return `
+            <div class="card" style="padding:16px; text-align:center;">
+              <div class="card-sub" style="margin-bottom:10px;">No saved entries yet — start writing on the right to save today's page.</div>
+              <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="j-load-samples">Add sample entries</button>
+              </div>
+            </div>`;
+        }
+        const groups = [];
+        const groupMap = new Map();
+        for (const ent of listEntries) {
+          const dt = new Date(ent.created_at || Date.now());
+          const mKey = Number.isNaN(dt.getTime()) ? 'other' : `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const mLbl = Number.isNaN(dt.getTime()) ? 'Entries' : dt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+          if (!groupMap.has(mKey)) {
+            const g = { key: mKey, label: mLbl, items: [] };
+            groupMap.set(mKey, g);
+            groups.push(g);
+          }
+          groupMap.get(mKey).items.push(ent);
+        }
+        return groups.map(g => {
+          const isCollapsed = Boolean(JournalUI.collapsedMonths?.[g.key]);
+          return `
+            <div class="journal-month-group ${isCollapsed ? 'is-collapsed' : ''}">
+              <button type="button" class="journal-month-label" data-j-month-toggle="${esc(g.key)}" aria-expanded="${!isCollapsed}">
+                <span>${esc(g.label)}</span>
+                <span class="journal-month-label-meta tabular">
+                  <span class="journal-month-count">${g.items.length}</span>
+                  <span aria-hidden="true">${isCollapsed ? '&#9656;' : '&#9662;'}</span>
+                </span>
+              </button>
+              <div class="journal-month-items">
+                ${g.items.map(ent => {
+                  const snippet = entryPreviewSnippet(ent);
+                  const isActive = curActiveId && curActiveId === ent.id;
+                  return `
+                    <button type="button" class="journal-entry-item ${isActive ? 'is-active' : ''}" data-journal-select="${esc(ent.id)}">
+                      <span class="journal-entry-stamp tabular">${esc(formatEntryStamp(ent.created_at))}</span>
+                      <span class="journal-entry-snippet">${esc(snippet)}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }).join('');
+      };
 
       root.innerHTML = `
         <div class="page-header">
@@ -29053,67 +29179,19 @@
 
           <!-- MAIN TWO-COLUMN JOURNAL LAYOUT (Matches Screenshot #2) -->
           <div class="journal-layout">
-            <!-- LEFT COLUMN: TIMESTAMPED ENTRIES LIST (Grouped by Month on Mobile) -->
-            <aside class="journal-list ${reveal}" style="--stagger:1" aria-label="Journal entries">
-              ${entries.length === 0 ? `
-                <div class="card" style="padding:18px; text-align:center;">
-                  <div class="card-sub" style="margin-bottom:12px;">Your journal is ready for its first page.</div>
-                  <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-sm btn-primary" id="j-empty-new">New entry</button>
-                    <button type="button" class="btn btn-sm" id="j-load-samples">Add sample entries</button>
-                  </div>
-                </div>
-              ` : (() => {
-                const groups = [];
-                const groupMap = new Map();
-                for (const ent of entries) {
-                  const dt = new Date(ent.created_at || Date.now());
-                  const mLbl = Number.isNaN(dt.getTime()) ? 'Entries' : dt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-                  if (!groupMap.has(mLbl)) {
-                    const g = { label: mLbl, items: [] };
-                    groupMap.set(mLbl, g);
-                    groups.push(g);
-                  }
-                  groupMap.get(mLbl).items.push(ent);
-                }
-                return groups.map(g => `
-                  <div class="journal-month-group">
-                    <div class="journal-month-label">${esc(g.label)}</div>
-                    <div class="journal-month-items">
-                      ${g.items.map(ent => {
-                        const snippet = entryPreviewSnippet(ent);
-                        const isActive = activeEntry && activeEntry.id === ent.id;
-                        return `
-                          <button type="button" class="journal-entry-item ${isActive ? 'is-active' : ''}" data-journal-select="${esc(ent.id)}">
-                            <span class="journal-entry-stamp tabular">${esc(formatEntryStamp(ent.created_at))}</span>
-                            <span class="journal-entry-snippet">${esc(snippet)}</span>
-                          </button>`;
-                      }).join('')}
-                    </div>
-                  </div>
-                `).join('');
-              })()}
+            <!-- LEFT COLUMN: TIMESTAMPED ENTRIES LIST (Grouped by Month) -->
+            <aside class="journal-list ${reveal}" id="journal-sidebar-list" style="--stagger:1" aria-label="Journal entries">
+              ${buildJournalSidebarHtml(entries, activeEntry && !activeEntry._isDraft ? activeEntry.id : null)}
             </aside>
 
           <!-- RIGHT COLUMN: FROSTED ENTRY CANVAS -->
           <section class="card journal-canvas ${reveal}" style="--stagger:2">
-            ${!activeEntry ? `
-              <div style="margin:auto; text-align:center; padding:40px 16px;">
-                <h2 class="card-title" style="margin-bottom:8px;">A quiet space to reflect</h2>
-                <p class="card-sub" style="max-width:380px; margin:0 auto 18px; line-height:1.55;">
-                  Write freely, dictate hands-free, or record a short video note for your future self. Every entry saves privately offline.
-                </p>
-                <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-primary" id="j-hero-new">Write today's entry</button>
-                  <button type="button" class="btn" id="j-hero-samples">Add sample entries</button>
-                </div>
-              </div>
-            ` : `
               <div>
                 <h2 class="journal-canvas-date">${esc(formatEntryHeading(activeEntry.created_at))}</h2>
-                <div class="journal-canvas-meta tabular">
-                  Created ${esc(formatEntryStamp(activeEntry.created_at))}. Last edited <span id="j-last-edited">${esc(formatEntryStamp(activeEntry.updated_at))}</span>
-                  · <span id="j-save-state">Saved</span>
+                <div class="journal-canvas-meta tabular" id="j-canvas-meta">
+                  ${activeEntry._isDraft
+                    ? `Blank entry for today &middot; <span id="j-save-state">Start typing to save</span>`
+                    : `Created ${esc(formatEntryStamp(activeEntry.created_at))}. Last edited <span id="j-last-edited">${esc(formatEntryStamp(activeEntry.updated_at))}</span> &middot; <span id="j-save-state">Saved</span>`}
                 </div>
               </div>
 
@@ -29129,7 +29207,7 @@
                     Prompt
                   </button>
                 </div>
-                <button type="button" class="btn btn-sm btn-ghost" id="j-delete-btn" style="color:var(--ink-secondary);">Delete entry</button>
+                ${!activeEntry._isDraft ? `<button type="button" class="btn btn-sm btn-ghost" id="j-delete-btn" style="color:var(--ink-secondary);">Delete entry</button>` : ''}
               </div>
 
               ${JournalUI.showVideoPanel ? `
@@ -29207,7 +29285,6 @@
                 <span id="j-word-count">${entryTotalWords(activeEntry)} words</span>
                 <span>Stored privately offline</span>
               </div>
-            `}
           </section>
         </div>
         </div>
@@ -29271,14 +29348,64 @@
         });
       }
 
-      /* --- Entry Creation & Selection --- */
+      /* --- Entry Creation, Month Collapse & Selection --- */
+      const bindSidebarEvents = () => {
+        const sb = document.getElementById('journal-sidebar-list');
+        if (!sb) return;
+        sb.querySelectorAll('[data-journal-select]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            stopJournalMedia();
+            JournalUI.selectedId = btn.dataset.journalSelect;
+            renderJournalPage(root, false);
+          });
+        });
+        sb.querySelectorAll('[data-j-month-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.jMonthToggle;
+            if (!JournalUI.collapsedMonths) JournalUI.collapsedMonths = {};
+            JournalUI.collapsedMonths[key] = !JournalUI.collapsedMonths[key];
+            renderJournalPage(root, false);
+          });
+        });
+        sb.querySelector('#j-load-samples')?.addEventListener('click', loadSamples);
+      };
+
+      const ensureRealEntry = (refreshSidebarOnly = false) => {
+        if (!activeEntry || !activeEntry._isDraft) return false;
+        const ts = nowIso();
+        const real = {
+          id: uid(),
+          created_at: ts,
+          updated_at: ts,
+          body: activeEntry.body || '',
+          prompts: Array.isArray(activeEntry.prompts) ? activeEntry.prompts : [],
+          videoNotes: Array.isArray(activeEntry.videoNotes) ? activeEntry.videoNotes : []
+        };
+        State.data.journal.unshift(real);
+        JournalUI.selectedId = real.id;
+        activeEntry = real;
+        if (refreshSidebarOnly) {
+          const sb = document.getElementById('journal-sidebar-list');
+          if (sb) {
+            const sorted = [...State.data.journal].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+            sb.innerHTML = buildJournalSidebarHtml(sorted, real.id);
+            bindSidebarEvents();
+          }
+          const metaEl = document.getElementById('j-canvas-meta');
+          if (metaEl) {
+            metaEl.innerHTML = `Created ${esc(formatEntryStamp(real.created_at))}. Last edited <span id="j-last-edited">${esc(formatEntryStamp(real.updated_at))}</span> &middot; <span id="j-save-state">Saving…</span>`;
+          }
+        }
+        return true;
+      };
+
       const createEntry = () => {
         stopJournalMedia();
-        const ts = nowIso();
-        const entry = { id: uid(), created_at: ts, updated_at: ts, body: '', prompts: [], videoNotes: [] };
-        State.data.journal.unshift(entry);
-        JournalUI.selectedId = entry.id;
-        Store.save();
+        if (activeEntry && activeEntry._isDraft) {
+          document.getElementById('j-body-textarea')?.focus();
+          return;
+        }
+        JournalUI.selectedId = '__blank_today__';
         renderJournalPage(root, false);
         document.getElementById('j-body-textarea')?.focus();
       };
@@ -29294,24 +29421,14 @@
       };
 
       document.getElementById('journal-new-btn').addEventListener('click', createEntry);
-      document.getElementById('j-empty-new')?.addEventListener('click', createEntry);
-      document.getElementById('j-hero-new')?.addEventListener('click', createEntry);
-      document.getElementById('j-load-samples')?.addEventListener('click', loadSamples);
-      document.getElementById('j-hero-samples')?.addEventListener('click', loadSamples);
-
-      root.querySelectorAll('[data-journal-select]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          stopJournalMedia();
-          JournalUI.selectedId = btn.dataset.journalSelect;
-          renderJournalPage(root, false);
-        });
-      });
+      bindSidebarEvents();
 
       if (!activeEntry) return;
 
       /* --- Auto-Saving Body & Prompt Responses --- */
       let jSaveTimer = null;
       const syncJournalSave = () => {
+        ensureRealEntry(true);
         activeEntry.updated_at = nowIso();
         const stEl = document.getElementById('j-save-state');
         const edEl = document.getElementById('j-last-edited');
@@ -29339,6 +29456,7 @@
 
       /* --- Distinct Styled Reflection Prompts --- */
       document.getElementById('j-prompt-btn')?.addEventListener('click', () => {
+        ensureRealEntry(false);
         if (!Array.isArray(activeEntry.prompts)) activeEntry.prompts = [];
         const used = new Set(activeEntry.prompts.map(p => p.prompt));
         const pool = JOURNAL_PROMPTS.filter(q => !used.has(q));
@@ -29493,6 +29611,7 @@
             a.download = `journal-video-${stamp}.webm`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 4000);
+            ensureRealEntry(false);
             if (!Array.isArray(activeEntry.videoNotes)) activeEntry.videoNotes = [];
             activeEntry.videoNotes.push({ id: uid(), label: Fmt.clock(new Date()), saved_at: nowIso() });
             activeEntry.updated_at = nowIso();
@@ -29533,6 +29652,12 @@
       { id: 'pudding',   label: 'Pudding',   color: '#b85d7c', alwaysShow: true },
       { id: 'snacks',    label: 'Snacks',    color: '#456ea8', alwaysShow: false }
     ];
+
+    function getMealCategoryColor(cat) {
+      const slotId = categoryToMealSlot(cat);
+      const slot = MEAL_SLOTS.find(s => s.id === slotId);
+      return slot ? slot.color : '#914c6c';
+    }
 
     const MEAL_CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Pudding', 'Snack'];
 
@@ -31155,7 +31280,7 @@
                   <div>
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                       <h2 class="card-title">${esc(vr.name)}</h2>
-                      <span class="meal-cat-pill">${esc(vr.category || 'Dinner')}</span>
+                      <span class="meal-cat-pill" style="--meal-cat-col:${getMealCategoryColor(vr.category)};">${esc(vr.category || 'Dinner')}</span>
                       <span class="meal-kcal-badge tabular">${Fmt.number(vc.perServingKcal)} kcal / serving</span>
                     </div>
                     <div class="card-sub tabular" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -31436,7 +31561,7 @@
                     <div class="meal-recipe-body">
                       <div>
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-                          <span class="meal-cat-pill">${esc(r.category || 'Dinner')}</span>
+                          <span class="meal-cat-pill" style="--meal-cat-col:${getMealCategoryColor(r.category)};">${esc(r.category || 'Dinner')}</span>
                           <span class="meal-kcal-badge tabular">${Fmt.number(c.perServingKcal)} kcal</span>
                         </div>
 
